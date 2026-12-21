@@ -7,7 +7,7 @@ import { OfflineIndicator } from "../pwa/OfflineIndicator";
 import { cn } from "../../lib/utils";
 
 interface RoleLayoutProps {
-  role: "patient" | "pharmacist" | "delivery" | "admin";
+  role: "patient" | "pharmacist" | "freelance" | "delivery" | "admin";
 }
 
 export function RoleLayout({ role }: RoleLayoutProps) {

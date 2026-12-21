@@ -18,8 +18,10 @@ export default defineConfig(({mode}) => {
           type: 'module',
         },
         workbox: {
-          globPatterns: ['**/*.{js,css,html,ico,png,svg,json}'],
+          globPatterns: ['**/*.{js,css,html,ico,png,svg,json,webmanifest}'],
           maximumFileSizeToCacheInBytes: 6 * 1024 * 1024,
+          navigateFallback: '/index.html',
+          navigateFallbackDenylist: [/^\/api\//],
           runtimeCaching: [
             {
               urlPattern: /^https:\/\/maps\.googleapis\.com\/.*/i,
@@ -61,7 +63,7 @@ export default defineConfig(({mode}) => {
           background_color: '#FFFFFF',
           display: 'standalone',
           orientation: 'portrait',
-          start_url: '/patient',
+          start_url: '/',
           scope: '/',
           icons: [
             {

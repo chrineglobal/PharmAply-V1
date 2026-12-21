@@ -56,9 +56,9 @@ export const AndroidInstallPrompt: React.FC<AndroidInstallPromptProps> = ({ forc
         <div className="flex items-start justify-between gap-3 relative z-10">
           <div className="flex items-center gap-3">
             {/* App Icon */}
-            <div className="w-12 h-12 rounded-2xl bg-white/15 p-1.5 border border-white/25 shrink-0 flex items-center justify-center">
+            <div className="w-12 h-12 rounded-2xl bg-white p-1 border border-white/40 shrink-0 flex items-center justify-center shadow-sm overflow-hidden">
               <img 
-                src="/icon.svg" 
+                src="/pwa-192x192.png" 
                 alt="PharmAply Android" 
                 className="w-full h-full object-contain"
                 onError={(e) => {

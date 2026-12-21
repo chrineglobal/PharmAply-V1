@@ -11,6 +11,7 @@ import { formatCurrency, parseDate, sortByDateDesc } from '../../lib/utils';
 import { printInvoice } from '../../lib/invoice';
 import { useTranslation } from "react-i18next";
 import toast from "react-hot-toast";
+import { ThreeStepBar } from '../../components/patient/ThreeStepBar';
 
 export function PatientOrders() {
   const navigate = useNavigate();
@@ -138,29 +139,36 @@ export function PatientOrders() {
   return (
     <div className="flex-1 bg-[#F5FAFA] dark:bg-[#062625] flex flex-col h-full overflow-hidden font-sans">
       
-      {/* ========================================================================= */}
-      {/* HEADER RESPONSIVE */}
-      {/* ========================================================================= */}
-      <header className="bg-white dark:bg-[#0A3D3B] px-4 sm:px-6 pt-4 sm:pt-6 pb-4 shadow-sm z-10 border-b border-[#CFE4E3] dark:border-[#145250] shrink-0">
-        <div className="max-w-4xl mx-auto w-full space-y-4">
-          <div className="flex items-center justify-between">
+      {/* HEADER COMPACT */}
+      <header className="bg-white dark:bg-[#0A3D3B] px-4 sm:px-6 pt-10 sm:pt-6 pb-3.5 shadow-sm z-10 border-b border-[#CFE4E3] dark:border-[#145250] shrink-0">
+        <div className="max-w-4xl mx-auto w-full space-y-3">
+          <div className="flex items-center justify-between gap-2">
             <div>
-              <h1 className="text-xl sm:text-2xl font-bold text-[#0A3D3B] dark:text-white flex items-center gap-2">
-                <ShoppingBag size={24} className="text-[#0E7673] dark:text-[#38B794] shrink-0" />
+              <h1 className="text-xl font-bold text-[#0A3D3B] dark:text-white flex items-center gap-2">
+                <ShoppingBag size={22} className="text-[#0E7673] dark:text-[#38B794] shrink-0" />
                 {t('patient_orders.my_orders', 'Mes Commandes')}
               </h1>
               <p className="text-xs text-[#5C807F] dark:text-[#9FC8C7] mt-0.5">
-                {t('patient_orders.track_orders_desc', 'Suivez vos commandes, vérifications de stock et effectuez vos paiements')}
+                Suivez et recevez vos médicaments en direct
               </p>
             </div>
+            <button
+              type="button"
+              onClick={() => navigate('/patient/search')}
+              className="px-3.5 py-2 min-h-[38px] rounded-full bg-[#0E7673] hover:bg-[#0A5A58] text-white text-xs font-bold shrink-0 transition"
+            >
+              + Commander
+            </button>
           </div>
+
+          <ThreeStepBar activeStep={3} orderId={inProgressOrders[0]?.id} variant="compact" />
 
           {/* Barre de Recherche Rapide */}
           <div className="relative w-full">
-            <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[#5C807F] dark:text-[#9FC8C7]" size={16} />
+            <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[#5C807F] dark:text-[#9FC8C7]" size={15} />
             <input
               type="text"
-              placeholder={t('patient_orders.search_placeholder', 'Rechercher une commande, un médicament ou une pharmacie...')}
+              placeholder={t('patient_orders.search_placeholder', 'Rechercher une commande ou un médicament...')}
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
               className="w-full bg-[#F5FAFA] dark:bg-[#062625] py-2.5 pl-10 pr-4 rounded-full text-xs sm:text-sm outline-none text-[#0A3D3B] dark:text-white placeholder-[#5C807F] dark:placeholder-[#9FC8C7] border border-[#CFE4E3] dark:border-[#145250] focus:border-[#0E7673] dark:focus:border-[#38B794] transition"
@@ -169,120 +177,46 @@ export function PatientOrders() {
         </div>
       </header>
 
-      {/* ========================================================================= */}
-      {/* CORPS PRINCIPAL DU DASHBOARD */}
-      {/* ========================================================================= */}
-      <div className="flex-1 overflow-y-auto px-4 sm:px-6 py-4 sm:py-6 pb-28">
-        <div className="max-w-4xl mx-auto w-full space-y-6">
+      {/* CORPS PRINCIPAL */}
+      <div className="flex-1 overflow-y-auto px-4 sm:px-6 py-4 pb-28">
+        <div className="max-w-4xl mx-auto w-full space-y-4">
           
-          {/* CARTES KPI RÉSUMÉ */}
-          <div className="grid grid-cols-2 gap-3 sm:gap-4">
-            {/* KPI 1 : Paiements en attente */}
-            <div 
+          {/* BANDEAU DE RÉSUMÉ COMPACT (affiche les commandes dès l'ouverture) */}
+          <div className="grid grid-cols-4 gap-2 bg-white dark:bg-[#0A3D3B] border border-[#CFE4E3] dark:border-[#145250] rounded-2xl p-2 shadow-sm">
+            <button
+              type="button"
               onClick={() => setActiveTab("unpaid")}
-              className="bg-amber-50 dark:bg-amber-950/50 border border-amber-200 dark:border-amber-800/60 text-[#0A3D3B] dark:text-amber-100 rounded-[2rem] p-4 sm:p-5 relative overflow-hidden flex flex-col justify-between min-h-[140px] sm:min-h-[155px] shadow-sm cursor-pointer hover:opacity-95 transition active:scale-[0.99]"
+              className={`p-2 rounded-xl text-center transition ${activeTab === "unpaid" ? "bg-amber-100 dark:bg-amber-950/60" : "hover:bg-[#F5FAFA] dark:hover:bg-[#062625]"}`}
             >
-              <div className="flex justify-between items-start">
-                <div className="w-8 h-8 bg-amber-500/20 rounded-full flex items-center justify-center">
-                  <CreditCard size={16} className="text-amber-800 dark:text-amber-300" />
-                </div>
-                {unpaidOrders.length > 0 && (
-                  <span className="text-[10px] font-extrabold uppercase tracking-wider bg-amber-200/80 dark:bg-amber-900/60 text-amber-900 dark:text-amber-200 px-2 py-0.5 rounded-full">
-                    {t('patient_orders.action_required', 'Action requise')}
-                  </span>
-                )}
-              </div>
-              <div className="relative z-10">
-                <p className="text-amber-900/80 dark:text-amber-200/80 text-xs sm:text-sm font-semibold mb-0.5">{t('patient_orders.to_pay', 'À Régler')}</p>
-                <h3 className="text-2xl sm:text-3xl font-black text-amber-950 dark:text-white">{unpaidOrders.length}</h3>
-                <p className="text-[11px] sm:text-xs font-bold text-amber-900 dark:text-amber-300 mt-1 truncate">
-                  {unpaidTotalSum > 0 ? formatCurrency(unpaidTotalSum) : t('patient_orders.no_unpaid', 'Aucun impayé')}
-                </p>
-              </div>
-              <div className="absolute right-4 bottom-4 flex items-end gap-1 opacity-15 pointer-events-none">
-                <div className="w-2 h-6 bg-amber-900 dark:bg-amber-300 rounded-full"></div>
-                <div className="w-2 h-12 bg-amber-900 dark:bg-amber-300 rounded-full"></div>
-                <div className="w-2 h-8 bg-amber-900 dark:bg-amber-300 rounded-full"></div>
-              </div>
-            </div>
-
-            {/* KPI 2 : En cours (Mint Charte) */}
-            <div 
+              <span className="block text-lg font-extrabold text-amber-700 dark:text-amber-300 tabular-nums leading-tight">{unpaidOrders.length}</span>
+              <span className="block text-[10px] font-bold text-[#5C807F] dark:text-[#9FC8C7] truncate mt-0.5">À payer</span>
+            </button>
+            <button
+              type="button"
               onClick={() => setActiveTab("in_progress")}
-              className="bg-[#D7F1EA] dark:bg-[#0E4A47] border border-[#CFE4E3] dark:border-[#145250] text-[#0A3D3B] dark:text-[#D7F1EA] rounded-[2rem] p-4 sm:p-5 relative overflow-hidden flex flex-col justify-between min-h-[140px] sm:min-h-[155px] shadow-sm cursor-pointer hover:opacity-95 transition active:scale-[0.99]"
+              className={`p-2 rounded-xl text-center transition ${activeTab === "in_progress" ? "bg-[#D7F1EA] dark:bg-[#0E4A47]" : "hover:bg-[#F5FAFA] dark:hover:bg-[#062625]"}`}
             >
-              <div className="flex justify-between items-start">
-                <div className="w-8 h-8 bg-[#0E7673]/15 dark:bg-[#38B794]/20 rounded-full flex items-center justify-center">
-                  <Truck size={16} className="text-[#0E7673] dark:text-[#38B794]" />
-                </div>
-                <span className="text-[10px] font-bold text-[#0A3D3B] dark:text-[#D7F1EA] bg-white/70 dark:bg-[#062625]/60 px-2.5 py-0.5 rounded-full">
-                  {t('patient_orders.live_tracking', 'Suivi direct')}
-                </span>
-              </div>
-              <div className="relative z-10">
-                <p className="text-[#0A3D3B]/80 dark:text-[#9FC8C7] text-xs sm:text-sm font-semibold mb-0.5">{t('patient_orders.in_progress', 'En Cours')}</p>
-                <h3 className="text-2xl sm:text-3xl font-black text-[#0A3D3B] dark:text-white">{inProgressOrders.length}</h3>
-                <p className="text-[11px] sm:text-xs font-bold text-[#0E7673] dark:text-[#38B794] mt-1 truncate">
-                  {t('patient_orders.prep_delivery', 'Préparation & Livraison')}
-                </p>
-              </div>
-              <div className="absolute right-4 bottom-4 flex items-end gap-1 opacity-15 pointer-events-none">
-                <div className="w-2 h-4 bg-[#0A3D3B] dark:bg-[#38B794] rounded-full"></div>
-                <div className="w-2 h-10 bg-[#0A3D3B] dark:bg-[#38B794] rounded-full"></div>
-                <div className="w-2 h-16 bg-[#0A3D3B] dark:bg-[#38B794] rounded-full"></div>
-              </div>
-            </div>
-
-            {/* KPI 3 : Finalisées (Teal Surface Charte) */}
-            <div 
+              <span className="block text-lg font-extrabold text-[#0E7673] dark:text-[#38B794] tabular-nums leading-tight">{inProgressOrders.length}</span>
+              <span className="block text-[10px] font-bold text-[#5C807F] dark:text-[#9FC8C7] truncate mt-0.5">En cours</span>
+            </button>
+            <button
+              type="button"
               onClick={() => setActiveTab("delivered")}
-              className="bg-white dark:bg-[#0A3D3B] border border-[#CFE4E3] dark:border-[#145250] text-[#0A3D3B] dark:text-white rounded-[2rem] p-4 sm:p-5 relative overflow-hidden flex flex-col justify-between min-h-[140px] sm:min-h-[155px] shadow-sm cursor-pointer hover:border-[#38B794] transition active:scale-[0.99]"
+              className={`p-2 rounded-xl text-center transition ${activeTab === "delivered" ? "bg-[#D7F1EA] dark:bg-[#0E4A47]" : "hover:bg-[#F5FAFA] dark:hover:bg-[#062625]"}`}
             >
-              <div className="flex justify-between items-start">
-                <div className="w-8 h-8 bg-[#D7F1EA] dark:bg-[#0E4A47] rounded-full flex items-center justify-center">
-                  <CheckCircle2 size={16} className="text-[#0E7673] dark:text-[#38B794]" />
-                </div>
-                <span className="text-[10px] font-bold text-[#0A3D3B] dark:text-[#D7F1EA] bg-[#E7F1F1] dark:bg-[#062625] px-2.5 py-0.5 rounded-full">
-                  {t('patient_orders.delivered', 'Livrées')}
-                </span>
-              </div>
-              <div className="relative z-10">
-                <p className="text-[#5C807F] dark:text-[#9FC8C7] text-xs sm:text-sm font-semibold mb-0.5">{t('patient_orders.completed', 'Terminées')}</p>
-                <h3 className="text-2xl sm:text-3xl font-black text-[#0A3D3B] dark:text-white">{deliveredOrders.length}</h3>
-                <p className="text-[11px] sm:text-xs font-bold text-[#0E7673] dark:text-[#38B794] mt-1 truncate">
-                  {t('patient_orders.orders_received', 'Commandes reçues')}
-                </p>
-              </div>
-              <div className="absolute right-4 bottom-4 flex items-end gap-1 opacity-15 pointer-events-none">
-                <div className="w-2 h-8 bg-[#0E7673] dark:bg-[#38B794] rounded-full"></div>
-                <div className="w-2 h-12 bg-[#0E7673] dark:bg-[#38B794] rounded-full"></div>
-                <div className="w-2 h-6 bg-[#0E7673] dark:bg-[#38B794] rounded-full"></div>
-              </div>
-            </div>
-
-            {/* KPI 4 : Dépenses Totales (Primary Teal Charte) */}
-            <div className="bg-[#0E7673] border border-[#145250] text-white rounded-[2rem] p-4 sm:p-5 relative overflow-hidden flex flex-col justify-between min-h-[140px] sm:min-h-[155px] shadow-sm">
-              <div className="flex justify-between items-start">
-                <div className="w-8 h-8 bg-white/15 rounded-full flex items-center justify-center">
-                  <ShieldCheck size={16} className="text-[#D7F1EA]" />
-                </div>
-                <span className="text-[10px] font-bold text-[#0A3D3B] bg-[#D7F1EA] px-2.5 py-0.5 rounded-full">
-                  {t('patient_orders.payments', 'Paiements')}
-                </span>
-              </div>
-              <div className="relative z-10">
-                <p className="text-[#D7F1EA] text-xs sm:text-sm font-semibold mb-0.5">{t('patient_orders.expenses', 'Dépenses')}</p>
-                <h3 className="text-xl sm:text-2xl font-black text-white truncate">{formatCurrency(deliveredTotalSpent)}</h3>
-                <p className="text-[11px] sm:text-xs font-bold text-[#D7F1EA] mt-1 truncate">
-                  {t('patient_orders.total_paid', 'Total payé')}
-                </p>
-              </div>
-              <div className="absolute right-4 bottom-4 flex items-end gap-1 opacity-20 pointer-events-none">
-                <div className="w-2 h-10 bg-white rounded-full"></div>
-                <div className="w-2 h-6 bg-white rounded-full"></div>
-                <div className="w-2 h-14 bg-white rounded-full"></div>
-              </div>
-            </div>
+              <span className="block text-lg font-extrabold text-[#0A3D3B] dark:text-white tabular-nums leading-tight">{deliveredOrders.length}</span>
+              <span className="block text-[10px] font-bold text-[#5C807F] dark:text-[#9FC8C7] truncate mt-0.5">Livrées</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setActiveTab("all")}
+              className={`p-2 rounded-xl text-center transition ${activeTab === "all" ? "bg-[#E7F1F1] dark:bg-[#062625]" : "hover:bg-[#F5FAFA] dark:hover:bg-[#062625]"}`}
+            >
+              <span className="block text-xs font-extrabold text-[#0A3D3B] dark:text-white tabular-nums leading-6 truncate">
+                {deliveredTotalSpent > 0 ? `${Math.round(deliveredTotalSpent / 1000)}k` : '0'}
+              </span>
+              <span className="block text-[10px] font-bold text-[#5C807F] dark:text-[#9FC8C7] truncate mt-0.5">FCFA</span>
+            </button>
           </div>
 
           {/* BANNIÈRE D'ALERTE : PAIEMENTS EN ATTENTE VALIDÉS PAR LA PHARMACIE */}
@@ -468,12 +402,29 @@ export function PatientOrders() {
                       </div>
 
                       <div className="shrink-0">
-                        <span className={`inline-flex px-3 py-1.5 rounded-full text-xs font-bold items-center gap-1.5 whitespace-nowrap ${statusClass}`}>
-                          {isUnpaid && <span className="w-2 h-2 rounded-full bg-amber-500 animate-ping"></span>}
+                        <span className={`inline-flex px-3 py-1 rounded-full text-[11px] font-bold items-center gap-1.5 whitespace-nowrap ${statusClass}`}>
                           {statusLabel}
                         </span>
                       </div>
                     </div>
+
+                    {/* Micro-progression 3 étapes sur commandes actives */}
+                    {order.status !== 'cancelled' && order.status !== 'rejected' && (
+                      <div className="grid grid-cols-3 gap-1.5 items-center text-[10px] font-bold">
+                        <div className="space-y-1">
+                          <div className="h-1.5 rounded-full bg-[#0E7673]" />
+                          <span className="block text-[#0E7673] dark:text-[#38B794]">1. Commandée</span>
+                        </div>
+                        <div className="space-y-1">
+                          <div className={`h-1.5 rounded-full ${['paid', 'preparing', 'ready', 'ready_for_pickup', 'on_the_way', 'picked_up', 'delivered'].includes(order.status) ? 'bg-[#0E7673]' : 'bg-[#E7F1F1] dark:bg-[#062625]'}`} />
+                          <span className={`block ${['paid', 'preparing', 'ready', 'ready_for_pickup', 'on_the_way', 'picked_up', 'delivered'].includes(order.status) ? 'text-[#0E7673] dark:text-[#38B794]' : 'text-[#5C807F] dark:text-[#9FC8C7]'}`}>2. Préparée</span>
+                        </div>
+                        <div className="space-y-1">
+                          <div className={`h-1.5 rounded-full ${order.status === 'delivered' ? 'bg-[#38B794]' : isInDelivery ? 'bg-amber-400' : 'bg-[#E7F1F1] dark:bg-[#062625]'}`} />
+                          <span className={`block ${order.status === 'delivered' ? 'text-[#0E7673] dark:text-[#38B794]' : isInDelivery ? 'text-amber-700 dark:text-amber-300' : 'text-[#5C807F] dark:text-[#9FC8C7]'}`}>3. Reçue</span>
+                        </div>
+                      </div>
+                    )}
 
                     {/* SECTION 2 : LISTE DES MÉDICAMENTS */}
                     <div className="bg-[#F5FAFA] dark:bg-[#062625] rounded-2xl p-4 space-y-2.5 border border-[#CFE4E3]/60 dark:border-[#145250]">
@@ -515,7 +466,7 @@ export function PatientOrders() {
                       <span className="text-xs font-semibold text-[#5C807F] dark:text-[#9FC8C7]">
                         {t('patient_orders.total_incl_tax', 'Montant Total TTC')}
                       </span>
-                      <span className="font-black text-[#0A3D3B] dark:text-white text-lg sm:text-xl">
+                      <span className="font-black text-[#0A3D3B] dark:text-white text-lg sm:text-xl tabular-nums">
                         {formatCurrency(order.total)}
                       </span>
                     </div>
@@ -548,17 +499,18 @@ export function PatientOrders() {
                         </div>
                       )}
 
-                      {/* Cas 2 : COMMANDE EN COURS DE LIVRAISON */}
-                      {isInDelivery && (
-                        <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 w-full">
-                          <span className="text-xs text-orange-600 dark:text-orange-400 font-bold flex items-center gap-1.5 animate-pulse">
-                            <Truck size={16} /> {t('patient_orders.courier_on_the_way', 'Coursier en route vers vous')}
+                      {/* Cas 2 : COMMANDE PAYÉE, EN PRÉPARATION OU EN LIVRAISON */}
+                      {['paid', 'preparing', 'ready', 'ready_for_pickup', 'on_the_way', 'picked_up'].includes(order.status) && (
+                        <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-2.5 w-full">
+                          <span className="text-xs text-[#0E7673] dark:text-[#38B794] font-bold flex items-center gap-1.5">
+                            <Truck size={15} /> {isInDelivery ? t('patient_orders.courier_on_the_way', 'Coursier en route vers vous') : 'Préparation & suivi disponibles'}
                           </span>
                           <button
+                            type="button"
                             onClick={() => navigate(`/patient/tracking/${order.id}`)}
                             className="px-5 py-3 min-h-[44px] bg-[#0E7673] hover:bg-[#0A5A58] text-white rounded-full text-xs sm:text-sm font-bold flex items-center justify-center gap-2 shadow-sm transition"
                           >
-                            <MapPin size={16} /> {t('patient_orders.track_live_map', 'Suivre sur la Carte Live')}
+                            <MapPin size={15} /> {t('patient_orders.track_live_map', 'Suivre ma commande')}
                           </button>
                         </div>
                       )}

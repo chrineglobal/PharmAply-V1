@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { 
-  Sparkles, 
+  HelpCircle, 
   X, 
   Send, 
   MapPin, 
@@ -8,14 +9,22 @@ import {
   AlertTriangle, 
   ShieldCheck, 
   RotateCcw, 
-  Compass, 
-  Clock, 
   ExternalLink,
   ChevronRight,
-  Zap,
-  Brain,
-  RefreshCw
+  RefreshCw,
+  Stethoscope,
+  Search,
+  Headphones,
+  Package,
+  ScanLine,
 } from 'lucide-react';
+import { useAuth } from '../AuthProvider';
+
+export interface AssistantAction {
+  type: 'consult_pharmacist' | 'search_product' | 'contact_support' | 'open_orders' | 'open_scanner';
+  label: string;
+  query?: string;
+}
 
 export interface ChatMessage {
   id: string;
@@ -25,8 +34,10 @@ export interface ChatMessage {
   modelUsed?: string;
   usedMaps?: boolean;
   isQuotaFallback?: boolean;
+  isMedicalRedirect?: boolean;
   isError?: boolean;
   retryText?: string;
+  actions?: AssistantAction[];
   mapsPlaces?: Array<{
     title?: string;
     uri?: string;
@@ -42,97 +53,95 @@ interface AiPharmacistModalProps {
 }
 
 const QUICK_PROMPTS = [
-  { label: "🚨 Pharmacie de garde proche", query: "Quelles sont les pharmacies de garde et ouvertes les plus proches de ma position ?" },
-  { label: "💊 Posologie & conseils", query: "Quelles sont les précautions et posologies usuelles pour le Paracétamol et l'Ibuprofène ?" },
-  { label: "⚠️ Interactions médicamenteuses", query: "Est-ce qu'il y a un risque d'interaction entre l'amoxicilline et d'autres médicaments ?" },
-  { label: "📋 Expliquer une ordonnance", query: "Comment bien prendre les médicaments prescrits sur mon ordonnance et à quel moment de la journée ?" },
+  { label: "Comment passer commande ?", query: "Comment passer et payer ma commande sur l'application ?" },
+  { label: "Ma livraison tarde", query: "Que faire si ma livraison tarde ou comment suivre ma livraison express ?" },
+  { label: "Trouver un pharmacien en ligne", query: "Comment consulter un pharmacien freelance disponible en ligne ?" },
+  { label: "Contacter le support client", query: "J'ai un problème avec l'application, comment contacter le support client ?" },
 ];
 
 export function AiPharmacistModal({ isOpen, onClose, initialQuery }: AiPharmacistModalProps) {
-  const [messages, setMessages] = useState<ChatMessage[]>(() => {
-    return [
-      {
-        id: 'welcome',
-        role: 'model',
-        text: `Bonjour ! Je suis l'assistant pharmacien clinique IA de **PharmAply** 🩺.
+  const navigate = useNavigate();
+  const { user } = useAuth();
 
-Je peux vous conseiller sur :
-* **Pharmacies de garde & ouvertes** en temps réel avec localisation certifiée via **Google Maps**
-* **Posologies, indications & précautions d'emploi**
-* **Interactions médicamenteuses** et effets indésirables
-* **Explications d'ordonnances** & préparation de votre commande
+  const buildWelcomeMessage = (): ChatMessage => ({
+    id: 'welcome-' + Date.now(),
+    role: 'model',
+    text: `Bonjour ! Je suis l'**assistant d'aide et de support client PharmAply**.
 
-*Comment puis-je vous aider aujourd'hui ?*`,
-        timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
-        modelUsed: 'gemini-3.8-flash'
-      }
-    ];
+Je suis là uniquement pour vous aider à utiliser l'application :
+• **Rechercher un médicament** par son nom et vous diriger vers sa fiche
+• **Commander, scanner une ordonnance & suivre une livraison** (express ou retard)
+• **Trouver un pharmacien freelance disponible en ligne**
+• **Contacter le support client** en cas de problème
+
+*Je ne donne jamais de conseils pharmaceutiques ni de recommandations de médicaments. Pour toute question médicale, je vous redirigerai vers un pharmacien disponible.*`,
+    timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+    actions: [
+      { type: 'search_product', label: 'Rechercher un médicament', query: '' },
+      { type: 'consult_pharmacist', label: 'Consulter un pharmacien en ligne' },
+      { type: 'contact_support', label: 'Contacter le support client' },
+    ],
   });
 
+  const [messages, setMessages] = useState<ChatMessage[]>(() => [buildWelcomeMessage()]);
   const [input, setInput] = useState('');
   const [isLoading, setIsLoading] = useState(false);
-  const [selectedModel, setSelectedModel] = useState<'gemini-3.8-flash' | 'gemini-3.1-flash-lite' | 'gemini-4-argon'>('gemini-3.8-flash');
   const [userLocation, setUserLocation] = useState<{ latitude: number; longitude: number } | null>(null);
-  const [locatingStatus, setLocatingStatus] = useState<'idle' | 'locating' | 'ready' | 'denied'>('idle');
 
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
 
-  // Request user geolocation on mount or when modal opens
   useEffect(() => {
-    if (isOpen && locatingStatus === 'idle') {
-      getUserLocation();
+    if (isOpen && !userLocation && navigator.geolocation) {
+      navigator.geolocation.getCurrentPosition(
+        (pos) => {
+          setUserLocation({
+            latitude: pos.coords.latitude,
+            longitude: pos.coords.longitude,
+          });
+        },
+        () => {
+          setUserLocation({ latitude: 4.0511, longitude: 9.7679 });
+        },
+        { timeout: 6000 }
+      );
     }
-  }, [isOpen, locatingStatus]);
+  }, [isOpen, userLocation]);
 
-  // Handle initial query if provided
   useEffect(() => {
     if (isOpen && initialQuery && initialQuery.trim().length > 0) {
       sendMessage(initialQuery);
     }
   }, [isOpen, initialQuery]);
 
-  // Scroll to bottom when messages change
   useEffect(() => {
     if (isOpen) {
       messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
     }
   }, [messages, isOpen, isLoading]);
 
-  const getUserLocation = () => {
-    if (!navigator.geolocation) {
-      setLocatingStatus('denied');
-      return;
+  const handleActionClick = (action: AssistantAction) => {
+    onClose();
+    if (action.type === 'consult_pharmacist') {
+      navigate('/patient/consult');
+    } else if (action.type === 'search_product') {
+      const q = action.query ? `?q=${encodeURIComponent(action.query)}` : '';
+      navigate(`/patient/search${q}`);
+    } else if (action.type === 'open_orders') {
+      navigate('/patient/orders');
+    } else if (action.type === 'open_scanner') {
+      navigate('/patient/prescription-upload');
+    } else if (action.type === 'contact_support') {
+      if (user?.uid) {
+        navigate(`/patient/messages/support_${user.uid}`);
+      } else {
+        navigate('/patient/messages');
+      }
     }
-    setLocatingStatus('locating');
-    navigator.geolocation.getCurrentPosition(
-      (pos) => {
-        setUserLocation({
-          latitude: pos.coords.latitude,
-          longitude: pos.coords.longitude
-        });
-        setLocatingStatus('ready');
-      },
-      (err) => {
-        console.warn('Geolocation denied or unavailable:', err);
-        // Fallback default coordinates (Douala, Cameroon - PharmAply primary hub)
-        setUserLocation({ latitude: 4.0511, longitude: 9.7679 });
-        setLocatingStatus('ready');
-      },
-      { timeout: 7000 }
-    );
   };
 
   const handleClearHistory = () => {
-    setMessages([
-      {
-        id: 'welcome-' + Date.now(),
-        role: 'model',
-        text: `Discussion réinitialisée. Comment puis-je vous accompagner concernant vos médicaments ou la recherche de pharmacies ?`,
-        timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
-        modelUsed: selectedModel
-      }
-    ]);
+    setMessages([buildWelcomeMessage()]);
   };
 
   const sendMessage = async (overrideText?: string) => {
@@ -161,46 +170,42 @@ Je peux vous conseiller sur :
             content: m.text
           })),
           userLocation: userLocation || { latitude: 4.0511, longitude: 9.7679 },
-          model: selectedModel,
         })
       });
 
       const data = await response.json();
 
       if (!response.ok || !data.success) {
-        throw new Error(data.error || 'Erreur lors de la réponse du pharmacien IA.');
+        throw new Error(data.error || "Erreur lors de la réponse de l'assistant.");
       }
 
       const botMsg: ChatMessage = {
         id: 'resp-' + Date.now(),
         role: 'model',
-        text: data.text || "Je n'ai pas pu formuler de réponse détaillée. N'hésitez pas à reformuler votre question.",
+        text: data.text || "Je n'ai pas pu traiter votre demande. N'hésitez pas à reformuler ou à contacter le support client.",
         timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
-        modelUsed: data.model || selectedModel,
         usedMaps: data.usedMaps,
         isQuotaFallback: data.isQuotaFallback,
+        isMedicalRedirect: data.isMedicalRedirect,
+        actions: Array.isArray(data.actions) ? data.actions : [],
         mapsPlaces: data.mapsPlaces || [],
         groundingChunks: data.groundingChunks || []
       };
 
       setMessages(prev => [...prev, botMsg]);
     } catch (err: any) {
-      console.error('Chat AI error:', err);
-      const rawError = String(err?.message || err || '');
-      let cleanText = "Le service d'analyse IA est actuellement très sollicité. Veuillez réessayer dans quelques instants.";
-      if (rawError.includes('429') || rawError.includes('quota') || rawError.includes('RESOURCE_EXHAUSTED')) {
-        cleanText = "Le quota temporaire de l'IA a été atteint en raison d'une forte affluence.";
-      } else if (!rawError.includes('{') && rawError.length < 250) {
-        cleanText = rawError;
-      }
-
+      console.error('Support AI error:', err);
       const errorMsg: ChatMessage = {
         id: 'err-' + Date.now(),
         role: 'model',
-        text: `⚠️ **Service temporairement très sollicité**\n\n${cleanText}\n\n🩺 **Conseil d'urgence immédiat :**\n• En cas d'urgence vitale, composez sans attendre le **15 (SAMU)** ou le **112**.\n• Vous pouvez consulter les pharmacies ouvertes et de garde dans l'onglet Recherche de l'application.`,
+        text: `Le service d'aide est momentanément indisponible. Vous pouvez contacter directement le **support client** ou consulter un **pharmacien freelance disponible en ligne**.`,
         timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
         isError: true,
         retryText: textToSend,
+        actions: [
+          { type: 'contact_support', label: 'Contacter le support client' },
+          { type: 'consult_pharmacist', label: 'Consulter un pharmacien en ligne' },
+        ],
       };
       setMessages(prev => [...prev, errorMsg]);
     } finally {
@@ -216,34 +221,37 @@ Je peux vous conseiller sur :
     }
   };
 
+  const renderActionIcon = (type: AssistantAction['type']) => {
+    if (type === 'consult_pharmacist') return <Stethoscope className="w-3.5 h-3.5 shrink-0" />;
+    if (type === 'search_product') return <Search className="w-3.5 h-3.5 shrink-0" />;
+    if (type === 'open_orders') return <Package className="w-3.5 h-3.5 shrink-0" />;
+    if (type === 'open_scanner') return <ScanLine className="w-3.5 h-3.5 shrink-0" />;
+    return <Headphones className="w-3.5 h-3.5 shrink-0" />;
+  };
+
   if (!isOpen) return null;
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-0 sm:p-4 bg-[#062625]/70 backdrop-blur-sm animate-in fade-in duration-200">
       <div 
-        className="w-full h-full sm:h-[88vh] sm:max-w-2xl bg-white dark:bg-[#062625] sm:rounded-3xl shadow-2xl flex flex-col overflow-hidden border border-[#CFE4E3] dark:border-[#145250]"
+        className="w-full h-full sm:h-[85vh] sm:max-w-xl bg-white dark:bg-[#062625] sm:rounded-3xl shadow-2xl flex flex-col overflow-hidden border border-[#CFE4E3] dark:border-[#145250]"
         role="dialog"
         aria-modal="true"
-        aria-labelledby="ai-pharmacist-title"
+        aria-labelledby="ai-support-title"
       >
         {/* Header */}
         <div className="bg-[#0E7673] text-white px-4 py-3.5 sm:px-6 sm:py-4 shrink-0 flex items-center justify-between shadow-sm">
           <div className="flex items-center gap-3">
             <div className="w-10 h-10 rounded-full bg-white/15 flex items-center justify-center text-[#D7F1EA] ring-2 ring-white/25">
-              <Sparkles className="w-5 h-5 text-[#D7F1EA]" />
+              <HelpCircle className="w-5 h-5 text-[#D7F1EA]" />
             </div>
             <div>
-              <div className="flex items-center gap-2">
-                <h2 id="ai-pharmacist-title" className="font-bold text-base sm:text-lg tracking-tight">
-                  Pharmacien Conseil IA
-                </h2>
-                <span className="text-[10px] font-bold px-2.5 py-0.5 rounded-full bg-[#38B794] text-[#0A3D3B]">
-                  Google Maps
-                </span>
-              </div>
+              <h2 id="ai-support-title" className="font-bold text-base sm:text-lg tracking-tight leading-tight">
+                Aide & Support PharmAply
+              </h2>
               <p className="text-xs text-[#D7F1EA] flex items-center gap-1.5 mt-0.5">
                 <ShieldCheck className="w-3.5 h-3.5 text-[#38B794]" />
-                PharmAply • Conseils certifiés & Pharmacies de garde
+                Guide d'utilisation & orientation • Zéro conseil médical
               </p>
             </div>
           </div>
@@ -266,48 +274,20 @@ Je peux vous conseiller sur :
           </div>
         </div>
 
-        {/* Sub-bar: Emergency disclaimer & Model selection */}
-        <div className="bg-[#EBF8F4] dark:bg-[#0A3D3B] border-b border-[#CFE4E3] dark:border-[#145250] px-3 py-1.5 flex items-center justify-between text-[11px] text-[#0A3D3B] dark:text-[#E7F1F1] shrink-0">
-          <div className="flex items-center gap-1.5 truncate">
+        {/* Strict disclaimer sub-bar */}
+        <div className="bg-[#EBF8F4] dark:bg-[#0A3D3B] border-b border-[#CFE4E3] dark:border-[#145250] px-3.5 py-2 flex items-center justify-between gap-2 text-[11px] text-[#0A3D3B] dark:text-[#E7F1F1] shrink-0">
+          <div className="flex items-center gap-1.5 min-w-0">
             <AlertTriangle className="w-3.5 h-3.5 text-[#0E7673] dark:text-[#38B794] shrink-0" />
             <span className="truncate">
-              <strong>Urgence vitale ?</strong> Appelez le <strong>15</strong> (SAMU) ou le <strong>112</strong>.
-            </span>
-          </div>
-
-          {/* Model picker */}
-          <div className="flex items-center gap-1 shrink-0 ml-2">
-            <label className="text-[10px] text-[#0E7673] dark:text-[#9FC8C7] hidden sm:inline">Modèle :</label>
-            <select
-              value={selectedModel}
-              onChange={(e) => setSelectedModel(e.target.value as any)}
-              className="text-[11px] font-bold bg-white dark:bg-[#062625] border border-[#CFE4E3] dark:border-[#145250] rounded-full px-2.5 py-0.5 text-[#0A3D3B] dark:text-[#E7F1F1] outline-none cursor-pointer"
-            >
-              <option value="gemini-3.8-flash">gemini-3.8-flash (Standard & Maps)</option>
-              <option value="gemini-3.1-flash-lite">gemini-3.1-flash-lite (Ultra-rapide)</option>
-              <option value="gemini-4-argon">gemini-4-argon (Expert clinique)</option>
-            </select>
-          </div>
-        </div>
-
-        {/* Geolocation indicator banner */}
-        <div className="bg-[#F5FAFA] dark:bg-[#082E2D] border-b border-[#CFE4E3] dark:border-[#145250] px-3 py-1.5 flex items-center justify-between text-xs text-[#0A3D3B] dark:text-[#CFE4E3] shrink-0">
-          <div className="flex items-center gap-1.5">
-            <MapPin className="w-3.5 h-3.5 text-[#0E7673] dark:text-[#38B794]" />
-            <span>
-              {locatingStatus === 'ready' 
-                ? "Position détectée pour la recherche de pharmacies" 
-                : locatingStatus === 'locating' 
-                ? "Localisation en cours..." 
-                : "Position par défaut (Douala)"}
+              Besoin d'un conseil médical ? Consultez un pharmacien en ligne.
             </span>
           </div>
           <button
-            onClick={getUserLocation}
-            className="text-[11px] font-bold text-[#0E7673] dark:text-[#38B794] hover:underline flex items-center gap-1"
+            type="button"
+            onClick={() => handleActionClick({ type: 'consult_pharmacist', label: 'Pharmaciens' })}
+            className="text-[11px] font-bold text-[#0E7673] dark:text-[#38B794] whitespace-nowrap hover:underline shrink-0"
           >
-            <Compass className="w-3 h-3" />
-            Actualiser ma position
+            Voir
           </button>
         </div>
 
@@ -320,23 +300,10 @@ Je peux vous conseiller sur :
             >
               <div className="flex items-center gap-1.5 mb-1 px-1">
                 {msg.role === 'model' ? (
-                  <>
-                    <span className="font-bold text-xs text-[#0E7673] dark:text-[#38B794] flex items-center gap-1">
-                      <Sparkles className="w-3 h-3 text-[#38B794]" />
-                      PharmAply IA
-                    </span>
-                    {msg.modelUsed && (
-                      <span className="text-[10px] text-[#6EADAB]">
-                        • {msg.modelUsed}
-                      </span>
-                    )}
-                    {msg.isQuotaFallback && (
-                      <span className="text-[10px] px-2 py-0.5 rounded-full bg-[#D7F1EA] text-[#0A3D3B] font-bold inline-flex items-center gap-1">
-                        <AlertTriangle className="w-2.5 h-2.5 text-[#0E7673]" />
-                        Mode Relais Officine
-                      </span>
-                    )}
-                  </>
+                  <span className="font-bold text-xs text-[#0E7673] dark:text-[#38B794] flex items-center gap-1">
+                    <HelpCircle className="w-3 h-3 text-[#38B794]" />
+                    Support PharmAply
+                  </span>
                 ) : (
                   <span className="font-bold text-xs text-[#0A3D3B] dark:text-[#CFE4E3]">
                     Vous
@@ -347,31 +314,48 @@ Je peux vous conseiller sur :
                 </span>
               </div>
 
-              {/* Message Bubble */}
               <div
                 className={`max-w-[90%] sm:max-w-[85%] rounded-2xl p-3.5 sm:p-4 shadow-sm text-sm leading-relaxed ${
                   msg.role === 'user'
                     ? 'bg-[#0E7673] text-white rounded-tr-none'
+                    : msg.isMedicalRedirect
+                    ? 'bg-[#F5FAFA] dark:bg-[#0E4A47] text-[#0A3D3B] dark:text-[#E7F1F1] border-2 border-[#0E7673]/50 rounded-tl-none'
                     : msg.isError
                     ? 'bg-[#FFF8EB] dark:bg-amber-950/30 text-[#0A3D3B] dark:text-[#E7F1F1] border border-amber-300 dark:border-amber-800/60 rounded-tl-none'
                     : 'bg-white dark:bg-[#0A3D3B] text-[#0A3D3B] dark:text-[#E7F1F1] border border-[#CFE4E3] dark:border-[#145250] rounded-tl-none'
                 }`}
               >
-                {/* Formatted body */}
                 <div className="whitespace-pre-line space-y-1">
                   {msg.text}
                 </div>
 
-                {/* Retry action on error */}
+                {/* Action buttons (Redirect to Freelance Pharmacist, Search, Orders, Support) */}
+                {msg.actions && msg.actions.length > 0 && (
+                  <div className="mt-3 pt-2.5 border-t border-[#CFE4E3]/70 dark:border-[#145250] flex flex-wrap gap-2">
+                    {msg.actions.map((action, idx) => (
+                      <button
+                        key={idx}
+                        type="button"
+                        onClick={() => handleActionClick(action)}
+                        className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full text-xs font-bold transition active:scale-95 ${
+                          action.type === 'consult_pharmacist'
+                            ? 'bg-[#0E7673] hover:bg-[#0A5A58] text-white shadow-sm'
+                            : 'bg-[#E7F1F1] hover:bg-[#D7F1EA] text-[#0A3D3B] dark:bg-[#062625] dark:hover:bg-[#0E7673]/30 dark:text-[#D7F1EA] border border-[#CFE4E3] dark:border-[#145250]'
+                        }`}
+                      >
+                        {renderActionIcon(action.type)}
+                        <span>{action.label}</span>
+                      </button>
+                    ))}
+                  </div>
+                )}
+
                 {msg.isError && msg.retryText && (
-                  <div className="mt-3 pt-2.5 border-t border-amber-200 dark:border-amber-800/50 flex items-center justify-between gap-2">
-                    <span className="text-[11px] text-[#0A3D3B]/75 dark:text-[#CFE4E3]">
-                      Une demande urgente ?
-                    </span>
+                  <div className="mt-3 pt-2 border-t border-amber-200 dark:border-amber-800/50 flex items-center justify-end">
                     <button
                       onClick={() => sendMessage(msg.retryText)}
                       disabled={isLoading}
-                      className="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full bg-[#0E7673] hover:bg-[#0A5A58] text-white text-xs font-bold shadow-sm transition active:scale-95 disabled:opacity-50"
+                      className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-[#0E7673] hover:bg-[#0A5A58] text-white text-xs font-bold shadow-sm transition active:scale-95 disabled:opacity-50"
                     >
                       <RefreshCw className="w-3.5 h-3.5" />
                       Réessayer
@@ -379,41 +363,29 @@ Je peux vous conseiller sur :
                   </div>
                 )}
 
-                {/* Grounding Places Card (Google Maps Grounding results) */}
                 {msg.mapsPlaces && msg.mapsPlaces.length > 0 && (
                   <div className="mt-4 pt-3 border-t border-[#CFE4E3] dark:border-[#145250] space-y-2">
                     <div className="flex items-center gap-1.5 text-xs font-bold text-[#0E7673] dark:text-[#38B794]">
                       <Navigation className="w-3.5 h-3.5" />
-                      Pharmacies identifiées ({msg.mapsPlaces.length})
+                      Lieux trouvés ({msg.mapsPlaces.length})
                     </div>
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 mt-2">
                       {msg.mapsPlaces.map((place, idx) => (
                         <div
                           key={idx}
-                          className="bg-[#F5FAFA] dark:bg-[#062625] border border-[#CFE4E3] dark:border-[#145250] rounded-2xl p-3 flex flex-col justify-between hover:border-[#0E7673] transition-colors"
+                          className="bg-[#F5FAFA] dark:bg-[#062625] border border-[#CFE4E3] dark:border-[#145250] rounded-2xl p-3 flex flex-col justify-between"
                         >
-                          <div>
-                            <div className="font-bold text-xs text-[#0A3D3B] dark:text-white flex items-center justify-between gap-1">
-                              <span className="truncate">{place.title || "Pharmacie Partenaire"}</span>
-                              <span className="text-[10px] px-2 py-0.5 rounded-full bg-[#D7F1EA] text-[#0A3D3B] font-bold shrink-0">
-                                Certifié Maps
-                              </span>
-                            </div>
-                            {place.reviewSnippets && place.reviewSnippets.length > 0 && (
-                              <p className="text-[11px] text-[#0E7673] dark:text-[#9FC8C7] mt-1 line-clamp-2 italic">
-                                &ldquo;{place.reviewSnippets[0]}&rdquo;
-                              </p>
-                            )}
+                          <div className="font-bold text-xs text-[#0A3D3B] dark:text-white truncate">
+                            {place.title || "Pharmacie"}
                           </div>
-
                           {place.uri && (
                             <a
                               href={place.uri}
                               target="_blank"
                               rel="noopener noreferrer"
-                              className="mt-2 inline-flex items-center gap-1 text-[11px] font-bold text-[#0E7673] dark:text-[#38B794] hover:underline pt-1"
+                              className="mt-2 inline-flex items-center gap-1 text-[11px] font-bold text-[#0E7673] dark:text-[#38B794] hover:underline"
                             >
-                              <span>Voir l'itinéraire sur Google Maps</span>
+                              <span>Voir sur Google Maps</span>
                               <ExternalLink className="w-3 h-3" />
                             </a>
                           )}
@@ -426,24 +398,16 @@ Je peux vous conseiller sur :
             </div>
           ))}
 
-          {/* Loading Indicator */}
           {isLoading && (
-            <div className="flex flex-col items-start animate-in fade-in duration-150">
-              <div className="flex items-center gap-1.5 mb-1 px-1">
-                <span className="font-bold text-xs text-[#0E7673] dark:text-[#38B794] flex items-center gap-1">
-                  <Sparkles className="w-3 h-3 text-[#38B794] animate-spin" />
-                  PharmAply IA
-                </span>
-                <span className="text-[10px] text-[#6EADAB]">Analyse clinique et cartographique en cours...</span>
-              </div>
-              <div className="bg-white dark:bg-[#0A3D3B] border border-[#CFE4E3] dark:border-[#145250] rounded-2xl rounded-tl-none p-4 shadow-sm flex items-center gap-3">
-                <div className="flex gap-1.5">
+            <div className="flex flex-col items-start">
+              <div className="bg-white dark:bg-[#0A3D3B] border border-[#CFE4E3] dark:border-[#145250] rounded-2xl rounded-tl-none p-3.5 shadow-sm flex items-center gap-2.5">
+                <div className="flex gap-1">
                   <span className="w-2 h-2 rounded-full bg-[#0E7673] animate-bounce [animation-delay:-0.3s]" />
                   <span className="w-2 h-2 rounded-full bg-[#38B794] animate-bounce [animation-delay:-0.15s]" />
                   <span className="w-2 h-2 rounded-full bg-[#6EADAB] animate-bounce" />
                 </div>
                 <span className="text-xs text-[#0A3D3B] dark:text-[#CFE4E3]">
-                  Consultation des données pharmaceutiques et de garde...
+                  Recherche de la réponse...
                 </span>
               </div>
             </div>
@@ -483,18 +447,11 @@ Je peux vous conseiller sur :
                 value={input}
                 onChange={(e) => setInput(e.target.value)}
                 onKeyDown={handleKeyDown}
-                placeholder="Posez votre question (médicament, ordonnance, pharmacie de garde)..."
+                placeholder="Besoin d'aide sur l'application, une commande ou une livraison ?"
                 disabled={isLoading}
                 className="w-full pl-4 pr-10 py-3 rounded-full bg-[#F5FAFA] dark:bg-[#062625] border border-[#CFE4E3] dark:border-[#145250] text-sm text-[#0A3D3B] dark:text-white placeholder:text-[#6EADAB] focus:outline-none focus:ring-2 focus:ring-[#0E7673] transition"
               />
-              <button
-                type="button"
-                onClick={getUserLocation}
-                title="Actualiser la géolocalisation pour Google Maps"
-                className="absolute right-3.5 top-1/2 -translate-y-1/2 text-[#6EADAB] hover:text-[#0E7673] transition"
-              >
-                <MapPin className="w-4 h-4" />
-              </button>
+              <MapPin className="w-4 h-4 absolute right-3.5 top-1/2 -translate-y-1/2 text-[#6EADAB] pointer-events-none" />
             </div>
 
             <button
@@ -507,7 +464,7 @@ Je peux vous conseiller sur :
             </button>
           </form>
           <p className="text-[10px] text-[#6EADAB] text-center mt-2">
-            L'IA fournit des conseils pharmaceutiques généraux et ne remplace pas une consultation médicale.
+            Cet assistant aide uniquement à utiliser l'application et ne donne aucun conseil pharmaceutique.
           </p>
         </div>
       </div>

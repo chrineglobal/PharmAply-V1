@@ -15,6 +15,7 @@ import { supabase } from '../../lib/supabase';
 import { formatCurrency, parseDate } from '../../lib/utils';
 import { getRoadRoute } from '../../lib/routing';
 import { InvoiceModal } from '../../components/InvoiceModal';
+import { ThreeStepBar } from '../../components/patient/ThreeStepBar';
 import toast from 'react-hot-toast';
 
 // Google Maps Custom Marker Components
@@ -397,7 +398,7 @@ export function PatientTracking() {
         <div className="bg-white/95 dark:bg-[#0A3D3B]/95 backdrop-blur-md px-4 py-1.5 rounded-full shadow-md border border-[#CFE4E3] dark:border-[#145250] flex items-center gap-2">
           <span className={`w-2.5 h-2.5 rounded-full ${
             order?.status === 'delivered' ? 'bg-[#38B794]' :
-            shouldShowWaitingScreen ? 'bg-amber-400 animate-pulse' : 'bg-[#38B794] animate-pulse'
+            shouldShowWaitingScreen ? 'bg-amber-400' : 'bg-[#38B794]'
           }`}></span>
           <span className="text-xs font-black tracking-wide text-[#0E7673] dark:text-[#D7F1EA] uppercase">
             {order?.status === 'delivered' ? 'Livraison effectuée' : 
@@ -420,7 +421,8 @@ export function PatientTracking() {
       <div className="flex-1 w-full h-full relative z-0">
         
         {shouldShowWaitingScreen ? (
-          <div className="w-full h-full bg-[#F5FAFA] dark:bg-[#062625] p-6 pt-24 overflow-y-auto space-y-6">
+          <div className="w-full h-full bg-[#F5FAFA] dark:bg-[#062625] p-5 pt-24 overflow-y-auto space-y-4">
+            <ThreeStepBar activeStep={3} orderId={order?.id} variant="compact" />
             
             <div className="bg-white dark:bg-[#0A3D3B] border border-[#CFE4E3] dark:border-[#145250] p-6 rounded-3xl text-center space-y-4 shadow-sm">
               <div className="w-16 h-16 bg-[#D7F1EA] dark:bg-[#0E4A47] text-[#0E7673] dark:text-[#38B794] rounded-full flex items-center justify-center mx-auto relative">
@@ -477,7 +479,7 @@ export function PatientTracking() {
 
                 <div className="flex items-start gap-3.5">
                   <div className={`w-7 h-7 rounded-full flex items-center justify-center shrink-0 shadow-sm ${
-                    isApproved ? 'bg-[#38B794] text-[#0A3D3B]' : 'bg-amber-100 text-amber-700 dark:bg-amber-950 dark:text-amber-300 animate-pulse'
+                    isApproved ? 'bg-[#38B794] text-[#0A3D3B]' : 'bg-amber-100 text-amber-700 dark:bg-amber-950 dark:text-amber-300'
                   }`}>
                     {isApproved ? <Check size={14} strokeWidth={3} /> : <Clock size={14} />}
                   </div>
@@ -574,13 +576,13 @@ export function PatientTracking() {
                   <div className="flex items-center justify-center gap-6">
                     <div className="flex flex-col items-center gap-1.5">
                       <div className="w-14 h-14 rounded-2xl bg-[#38B794]/15 border border-[#38B794]/40 flex items-center justify-center text-[#38B794] shadow-lg">
-                        <Bike size={28} className="animate-pulse" />
+                        <Bike size={28} />
                       </div>
                       <span className="text-xs font-bold text-[#D7F1EA]">{driver?.name || 'Coursier'}</span>
                     </div>
                     <div className="flex flex-col items-center">
                       <div className="w-20 border-t-2 border-dashed border-[#38B794]/60 my-auto"></div>
-                      <span className="text-[10px] font-mono text-[#38B794] mt-1 font-bold">{eta ? `${eta} min` : 'En route'}</span>
+                      <span className="text-[10px] font-mono text-[#38B794] mt-1 font-bold tabular-nums">{eta ? `${eta} min` : 'En route'}</span>
                     </div>
                     <div className="flex flex-col items-center gap-1.5">
                       <div className="w-14 h-14 rounded-2xl bg-[#0E7673]/40 border border-[#38B794]/50 flex items-center justify-center text-[#D7F1EA] shadow-lg">
@@ -591,7 +593,7 @@ export function PatientTracking() {
                   </div>
                   <div className="pt-2">
                     <span className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full text-xs font-semibold bg-[#0A3D3B] text-[#D7F1EA] border border-[#145250]">
-                      <span className="w-2 h-2 rounded-full bg-[#38B794] animate-ping"></span>
+                      <span className="w-2 h-2 rounded-full bg-[#38B794]"></span>
                       Suivi GPS en temps réel actif
                     </span>
                   </div>
@@ -600,7 +602,8 @@ export function PatientTracking() {
             )}
           </div>
         ) : (
-          <div className="w-full h-full bg-[#F5FAFA] dark:bg-[#062625] p-6 pt-24 overflow-y-auto space-y-4">
+          <div className="w-full h-full bg-[#F5FAFA] dark:bg-[#062625] p-5 pt-24 overflow-y-auto space-y-4">
+            <ThreeStepBar activeStep={3} orderId={order?.id} variant="compact" />
             <div className="bg-[#D7F1EA] dark:bg-[#0E4A47] border border-[#CFE4E3] dark:border-[#145250] p-6 rounded-3xl text-center space-y-3">
               <div className="w-14 h-14 bg-[#0E7673] text-white rounded-2xl flex items-center justify-center mx-auto shadow-sm">
                 <Store size={28} />
@@ -872,7 +875,7 @@ export function PatientTracking() {
                       <div key={index} className="flex items-start gap-4 relative z-10">
                         <div className={`w-8 h-8 rounded-full flex items-center justify-center shrink-0 border-2 border-white dark:border-[#0A3D3B] shadow-sm ${
                           status.completed ? 'bg-[#0E7673] text-white' : 
-                          status.active ? 'bg-[#D7F1EA] text-[#0E7673] border-[#38B794] animate-pulse' : 'bg-[#F5FAFA] dark:bg-[#062625] text-[#5C807F] dark:text-[#9FC8C7]'
+                          status.active ? 'bg-[#D7F1EA] text-[#0E7673] border-[#38B794]' : 'bg-[#F5FAFA] dark:bg-[#062625] text-[#5C807F] dark:text-[#9FC8C7]'
                         }`}>
                           <Icon size={14} />
                         </div>

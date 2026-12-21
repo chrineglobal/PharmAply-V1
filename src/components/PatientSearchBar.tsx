@@ -6,6 +6,7 @@ import { supabase } from '../lib/supabase';
 import { db, collection, query, getDocs, limit } from '../lib/firebase';
 import { formatCurrency } from '../lib/utils';
 import { getCategoryIcon } from '../lib/icons';
+import searchMeds3d from '../assets/images/search_meds_3d_1797869969670.jpg';
 
 function useDebounce(value: string, delay: number) {
   const [debouncedValue, setDebouncedValue] = useState(value);
@@ -19,9 +20,10 @@ function useDebounce(value: string, delay: number) {
 interface PatientSearchBarProps {
   onOpenStepSearch?: (queryText?: string) => void;
   className?: string;
+  variant?: 'default' | 'figma';
 }
 
-export function PatientSearchBar({ onOpenStepSearch, className = "" }: PatientSearchBarProps) {
+export function PatientSearchBar({ onOpenStepSearch, className = "", variant = 'figma' }: PatientSearchBarProps) {
   const navigate = useNavigate();
   const { t } = useTranslation();
   const [queryText, setQueryText] = useState('');
@@ -153,13 +155,23 @@ export function PatientSearchBar({ onOpenStepSearch, className = "" }: PatientSe
   return (
     <div className={`relative w-full ${className}`} ref={containerRef}>
       <form onSubmit={handleSearchSubmit} action="" method="get" className="relative flex items-center w-full">
-        <div className="absolute inset-y-0 left-0 pl-5 flex items-center pointer-events-none text-[#0E7673] dark:text-[#38B794] z-10">
-          {loading ? (
-            <Loader2 className="h-5 w-5 animate-spin" />
-          ) : (
-            <Search className="h-5 w-5" />
-          )}
-        </div>
+        {variant === 'figma' ? (
+          <div className="absolute inset-y-0 left-1.5 flex items-center pointer-events-none z-10">
+            <img
+              src={searchMeds3d}
+              alt=""
+              className="w-10 h-10 rounded-full object-cover shadow-sm"
+            />
+          </div>
+        ) : (
+          <div className="absolute inset-y-0 left-0 pl-5 flex items-center pointer-events-none text-[#0E7673] dark:text-[#38B794] z-10">
+            {loading ? (
+              <Loader2 className="h-5 w-5 animate-spin" />
+            ) : (
+              <Search className="h-5 w-5" />
+            )}
+          </div>
+        )}
         <input
           ref={inputRef}
           type="search"
@@ -170,8 +182,12 @@ export function PatientSearchBar({ onOpenStepSearch, className = "" }: PatientSe
           autoComplete="off"
           autoCorrect="off"
           spellCheck="false"
-          className="block w-full min-h-[56px] sm:min-h-[60px] pl-12 sm:pl-14 pr-12 py-4 border border-[#CFE4E3] dark:border-[#145250] rounded-full leading-5 bg-white dark:bg-[#0A3D3B] placeholder:text-[#6EADAB] text-[#0A3D3B] dark:text-white focus:outline-none focus:border-[#0E7673] dark:focus:border-[#38B794] focus:ring-4 focus:ring-[#0E7673]/15 text-[15px] sm:text-base font-medium transition-all shadow-sm cursor-text"
-          placeholder={t('search_bar.placeholder', 'Rechercher un médicament, symptôme...')}
+          className={`block w-full min-h-[54px] pr-12 py-3.5 border rounded-full leading-5 placeholder:text-[#5C807F] text-[#0A3D3B] dark:text-white focus:outline-none focus:border-[#0E7673] dark:focus:border-[#38B794] focus:ring-4 focus:ring-[#0E7673]/15 text-sm sm:text-[15px] font-medium transition-all shadow-sm cursor-text ${
+            variant === 'figma'
+              ? 'pl-14 bg-[#EEF6F5] dark:bg-[#0A3D3B] border-[#CFE4E3] dark:border-[#145250]'
+              : 'pl-12 sm:pl-14 bg-white dark:bg-[#0A3D3B] border-[#CFE4E3] dark:border-[#145250]'
+          }`}
+          placeholder={t('search_bar.placeholder', 'Que cherchez vous ?')}
           value={queryText}
           onChange={(e) => setQueryText(e.target.value)}
           onFocus={() => {
@@ -186,8 +202,8 @@ export function PatientSearchBar({ onOpenStepSearch, className = "" }: PatientSe
             }
           }}
         />
-        {queryText.length > 0 && (
-          <div className="absolute inset-y-0 right-0 pr-4 flex items-center z-10">
+        <div className="absolute inset-y-0 right-0 pr-3.5 flex items-center z-10">
+          {queryText.length > 0 ? (
             <button
               type="button"
               onClick={() => {
@@ -196,13 +212,21 @@ export function PatientSearchBar({ onOpenStepSearch, className = "" }: PatientSe
                 setIsOpen(false);
                 inputRef.current?.focus();
               }}
-              className="p-2 text-[#6EADAB] hover:text-[#0E7673] dark:hover:text-white rounded-full hover:bg-[#E7F1F1] dark:hover:bg-[#062625] transition active:scale-95"
+              className="p-2 text-[#5C807F] hover:text-[#0E7673] dark:hover:text-white rounded-full hover:bg-[#D7F1EA] dark:hover:bg-[#062625] transition active:scale-95"
               aria-label="Effacer le champ de recherche"
             >
-              <X size={18} />
+              <X size={17} />
             </button>
-          </div>
-        )}
+          ) : variant === 'figma' ? (
+            <button
+              type="submit"
+              aria-label="Rechercher"
+              className="p-2 text-[#0A3D3B] dark:text-[#38B794] hover:text-[#0E7673] transition"
+            >
+              {loading ? <Loader2 size={19} className="animate-spin" /> : <Search size={19} strokeWidth={2.2} />}
+            </button>
+          ) : null}
+        </div>
         {/* Hidden button enabling standard mobile keyboard form submit */}
         <button type="submit" className="hidden" tabIndex={-1} aria-hidden="true" />
       </form>

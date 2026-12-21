@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef } from "react";
-import { ArrowLeft, UploadCloud, MapPin, CreditCard, ChevronRight, AlertTriangle, CheckCircle, FileText, Smartphone, Loader2, Package, X } from "lucide-react";
+import { ArrowLeft, UploadCloud, MapPin, ChevronRight, AlertTriangle, CheckCircle, FileText, Loader2, Package, X, Lock, Banknote } from "lucide-react";
 import { useNavigate, useParams } from "react-router-dom";
 import { doc, getDoc, addDoc, collection, serverTimestamp } from '../../lib/firebase';
 import { ref, uploadBytesResumable, getDownloadURL } from '../../lib/firebase';
@@ -10,6 +10,7 @@ import { useTranslation } from "react-i18next";
 import { useCart } from '../../components/CartProvider';
 import { useTheme } from '../../components/ThemeProvider';
 import { GooglePlacesAddressInput } from '../../components/GooglePlacesAddressInput';
+import toast from 'react-hot-toast';
 
 export function PatientCheckout() {
   const navigate = useNavigate();
@@ -25,9 +26,9 @@ export function PatientCheckout() {
   const [uploading, setUploading] = useState(false);
   const [prescriptionUrl, setPrescriptionUrl] = useState<string | null>(null);
   const [prescriptionName, setPrescriptionName] = useState<string | null>(null);
-  const [paymentMethod, setPaymentMethod] = useState("Paiement en ligne");
+  const [paymentMethod, setPaymentMethod] = useState("Fapshi");
+  const [selectedChannel, setSelectedChannel] = useState<'mtn' | 'orange' | 'cod'>('orange');
   const [deliveryMethod, setDeliveryMethod] = useState<'delivery' | 'pickup'>('delivery');
-  const [showPaymentSelector, setShowPaymentSelector] = useState(false);
   const [processing, setProcessing] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
@@ -119,13 +120,13 @@ export function PatientCheckout() {
             },
             (err) => {
                setIsLocating(false);
-               alert("Impossible de récupérer votre position GPS. Veuillez vérifier vos autorisations.");
+               toast.error("Impossible de récupérer votre position GPS. Vérifiez vos autorisations.");
             },
             { enableHighAccuracy: true, timeout: 8000 }
          );
      } else {
          setIsLocating(false);
-         alert("La géolocalisation n'est pas supportée par votre navigateur.");
+         toast.error("La géolocalisation n'est pas supportée par votre navigateur.");
      }
   };
 
@@ -186,7 +187,7 @@ export function PatientCheckout() {
         setPrescriptionName(file.name);
       } catch (err: any) {
         console.error("Upload error:", err);
-        alert(err.message || t('profile_upload_failed', "Failed to upload prescription."));
+        toast.error(err.message || t('profile_upload_failed', "Échec de l'envoi de l'ordonnance."));
       } finally {
         setUploading(false);
       }
@@ -202,18 +203,18 @@ export function PatientCheckout() {
     };
 
     if (isCartCheckout && items.length === 0) {
-      alert(t('your_cart_is_empty', 'Votre panier est vide.'));
+      toast.error(t('your_cart_is_empty', 'Votre panier est vide.'));
       return;
     }
 
     if (!isCartCheckout && !product) {
-      alert(t('product_not_found', 'Produit non trouvé.'));
+      toast.error(t('product_not_found', 'Produit non trouvé.'));
       return;
     }
 
     // Prescription validation
     if (requiresPrescription && !prescriptionUrl) {
-      alert(t('upload_rx_required', 'Une ordonnance médicale valide est requise. Veuillez téléverser votre ordonnance ci-dessus pour valider la commande.'));
+      toast.error(t('upload_rx_required', 'Veuillez téléverser une ordonnance médicale valide pour valider la commande.'));
       if (fileInputRef.current) {
         fileInputRef.current.scrollIntoView({ behavior: 'smooth', block: 'center' });
       }
@@ -221,7 +222,7 @@ export function PatientCheckout() {
     }
     
     if (!paymentMethod) {
-      alert(t('select_payment_method', 'Veuillez sélectionner un mode de paiement.'));
+      toast.error(t('select_payment_method', 'Veuillez sélectionner un mode de paiement.'));
       return;
     }
 
@@ -467,7 +468,7 @@ export function PatientCheckout() {
     } catch (error) {
       console.error("Order submission error:", error);
       setProcessing(false);
-      alert(t('order_failed', 'Impossible de confirmer la commande. Veuillez réessayer.'));
+      toast.error(t('order_failed', 'Impossible de confirmer la commande. Veuillez réessayer.'));
     }
   };
 
@@ -515,15 +516,24 @@ export function PatientCheckout() {
 
   return (
     <div className="flex-1 bg-[#F5FAFA] dark:bg-[#062625] flex flex-col h-full overflow-hidden relative">
-      <div className="px-6 pt-12 pb-4 flex items-center justify-between bg-white dark:bg-[#0A3D3B] border-b border-[#CFE4E3] dark:border-[#145250] shadow-sm z-10 shrink-0">
-         <button onClick={() => navigate(-1)} className="w-10 h-10 flex items-center justify-center bg-[#F5FAFA] dark:bg-[#062625] border border-[#CFE4E3] dark:border-[#145250] rounded-full touch-manipulation">
-            <ArrowLeft size={20} className="text-[#0A3D3B] dark:text-white" />
-         </button>
-         <h1 className="font-bold text-[#0A3D3B] dark:text-white text-sm">{t('checkout', 'Checkout')}</h1>
-         <div className="w-10"></div>
+      <div className="px-5 pt-10 pb-3 bg-white dark:bg-[#062625] z-10 shrink-0">
+        <div className="flex items-center justify-between">
+          <button
+            type="button"
+            onClick={() => navigate(-1)}
+            aria-label="Retour"
+            className="w-9 h-9 flex items-center justify-center bg-[#E7F1F1] dark:bg-[#0A3D3B] rounded-full hover:bg-[#D7F1EA] transition"
+          >
+            <ArrowLeft size={18} className="text-[#0A3D3B] dark:text-white" />
+          </button>
+          <h1 className="font-bold text-[#0A3D3B] dark:text-white text-base">
+            {t('checkout', 'Paiement')}
+          </h1>
+          <div className="w-9" />
+        </div>
       </div>
 
-      <div className="flex-1 overflow-y-auto p-6 space-y-6">
+      <div className="flex-1 overflow-y-auto px-4 sm:px-5 py-4 space-y-4">
          {/* Multi-Pharmacy Notice if cart spans multiple pharmacies */}
          {isCartCheckout && numPharmacies > 1 && (
             <div className="p-4 bg-[#D7F1EA] dark:bg-[#0E4A47] border border-[#38B794]/50 rounded-2xl flex items-start gap-3">
@@ -649,19 +659,21 @@ export function PatientCheckout() {
 
          {/* Delivery Method */}
          <div>
-            <h3 className="font-bold text-[#0A3D3B] dark:text-white mb-3 text-sm px-1">{t('delivery_method', 'Delivery Method')}</h3>
+            <h3 className="font-bold text-[#0A3D3B] dark:text-white mb-2 text-xs uppercase tracking-wider px-0.5">{t('delivery_method', 'Mode de réception')}</h3>
             <div className="flex bg-[#E7F1F1] dark:bg-[#0A3D3B] border border-[#CFE4E3] dark:border-[#145250] p-1 rounded-full">
                <button
+                  type="button"
                   onClick={() => setDeliveryMethod('delivery')}
-                  className={`flex-1 py-2 text-sm font-bold rounded-full transition-colors ${deliveryMethod === 'delivery' ? 'bg-[#0E7673] text-white shadow-sm' : 'text-[#5C807F] dark:text-[#9FC8C7]'}`}
+                  className={`flex-1 py-2.5 min-h-[42px] text-xs sm:text-sm font-bold rounded-full transition-colors ${deliveryMethod === 'delivery' ? 'bg-[#0E7673] text-white shadow-sm' : 'text-[#5C807F] dark:text-[#9FC8C7]'}`}
                >
-                  {t('home_delivery', 'Home Delivery')}
+                  {t('home_delivery', 'Livraison à domicile')}
                </button>
                <button
+                  type="button"
                   onClick={() => setDeliveryMethod('pickup')}
-                  className={`flex-1 py-2 text-sm font-bold rounded-full transition-colors ${deliveryMethod === 'pickup' ? 'bg-[#0E7673] text-white shadow-sm' : 'text-[#5C807F] dark:text-[#9FC8C7]'}`}
+                  className={`flex-1 py-2.5 min-h-[42px] text-xs sm:text-sm font-bold rounded-full transition-colors ${deliveryMethod === 'pickup' ? 'bg-[#0E7673] text-white shadow-sm' : 'text-[#5C807F] dark:text-[#9FC8C7]'}`}
                >
-                  {t('store_pickup', 'Store Pickup')}
+                  {t('store_pickup', 'Retrait pharmacie')}
                </button>
             </div>
          </div>
@@ -669,114 +681,142 @@ export function PatientCheckout() {
          {/* Delivery Address */}
          {deliveryMethod === 'delivery' && (
            <div>
-              <h3 className="font-bold text-[#0A3D3B] dark:text-white mb-3 text-sm px-1">{t('delivery_address', 'Delivery Address')}</h3>
-              <div className="bg-white dark:bg-[#0A3D3B] border border-[#CFE4E3] dark:border-[#145250] rounded-2xl p-4 flex items-center justify-between cursor-pointer hover:border-[#0E7673] transition" onClick={() => setShowAddressEditor(true)}>
-                 <div className="flex items-center gap-4">
-                    <div className="w-10 h-10 bg-[#D7F1EA] dark:bg-[#0E4A47] rounded-full flex items-center justify-center text-[#0E7673] dark:text-[#38B794]">
-                       <MapPin size={20} />
+              <h3 className="font-bold text-[#0A3D3B] dark:text-white mb-2 text-xs uppercase tracking-wider px-0.5">{t('delivery_address', 'Adresse de livraison')}</h3>
+              <button
+                type="button"
+                className="w-full text-left bg-white dark:bg-[#0A3D3B] border border-[#CFE4E3] dark:border-[#145250] rounded-2xl p-3.5 flex items-center justify-between cursor-pointer hover:border-[#0E7673] transition"
+                onClick={() => setShowAddressEditor(true)}
+              >
+                 <div className="flex items-center gap-3 min-w-0">
+                    <div className="w-10 h-10 shrink-0 bg-[#D7F1EA] dark:bg-[#0E4A47] rounded-full flex items-center justify-center text-[#0E7673] dark:text-[#38B794]">
+                       <MapPin size={18} />
                     </div>
-                    <div>
-                       <p className="font-bold text-[#0A3D3B] dark:text-white text-sm">{userData?.name || t('home', 'Home')}</p>
-                       <p className="text-xs text-[#5C807F] dark:text-[#9FC8C7] mt-0.5 max-w-[200px] truncate"> {addressLine || t('please_update_address', 'Please set your address')} </p>
+                    <div className="min-w-0">
+                       <p className="font-bold text-[#0A3D3B] dark:text-white text-sm truncate">{userData?.name || t('home', 'Mon adresse')}</p>
+                       <p className="text-xs text-[#5C807F] dark:text-[#9FC8C7] mt-0.5 truncate">
+                         {addressLine || t('please_update_address', 'Touchez pour définir votre adresse')}
+                       </p>
                     </div>
                  </div>
-                 <ChevronRight size={20} className="text-[#5C807F] dark:text-[#9FC8C7]" />
-              </div>
+                 <ChevronRight size={18} className="text-[#5C807F] dark:text-[#9FC8C7] shrink-0" />
+              </button>
            </div>
          )}
 
-         {/* Payment Method */}
-         <div>
-            <h3 className="font-bold text-[#0A3D3B] dark:text-white mb-3 text-sm px-1">{t('payment_method', 'Payment Method')}</h3>
-            <div 
-              onClick={() => setShowPaymentSelector(!showPaymentSelector)}
-              className="bg-white dark:bg-[#0A3D3B] border border-[#CFE4E3] dark:border-[#145250] rounded-2xl p-4 flex items-center justify-between cursor-pointer hover:border-[#0E7673] transition"
+         {/* Modes de paiement fidèles à Figma Frame 6 */}
+         <div className="space-y-2.5">
+            <h3 className="font-bold text-[#0A3D3B] dark:text-white text-sm px-0.5">
+              {t('payment_method', 'Modes de paiement')}
+            </h3>
+
+            {/* MTN Mobile Money */}
+            <button
+              type="button"
+              onClick={() => { setSelectedChannel('mtn'); setPaymentMethod('Fapshi'); }}
+              className={`w-full p-3.5 rounded-2xl border flex items-center gap-3.5 transition text-left ${
+                selectedChannel === 'mtn'
+                  ? 'bg-[#E7F1F1] dark:bg-[#0E4A47] border-[#0E7673] dark:border-[#38B794]'
+                  : 'bg-white dark:bg-[#0A3D3B] border-[#CFE4E3] dark:border-[#145250]'
+              }`}
             >
-               <div className="flex items-center gap-4">
-                  <div className={`w-10 h-10 rounded-full flex items-center justify-center ${paymentMethod === 'Cash on Delivery' ? 'bg-[#D7F1EA] text-[#0E7673] dark:bg-[#0E4A47] dark:text-[#38B794]' : 'bg-amber-50 text-amber-600 dark:bg-amber-950/30 dark:text-amber-400'}`}>
-                     {paymentMethod === 'Cash on Delivery' ? <FileText size={20} /> : <Smartphone size={20} />}
-                  </div>
-                  <div>
-                     <p className="font-bold text-[#0A3D3B] dark:text-white text-sm">{paymentMethod || t('select_payment_method', 'Select Payment Method')}</p>
-                     <p className="text-xs text-[#5C807F] dark:text-[#9FC8C7] mt-0.5">{t('tap_to_change', 'Tap to change')}</p>
-                  </div>
-               </div>
-               <ChevronRight size={20} className={`text-[#5C807F] dark:text-[#9FC8C7] transition transform ${showPaymentSelector ? 'rotate-90' : ''}`} />
-            </div>
-            
-             {showPaymentSelector && (
-              <div className="mt-3 bg-white dark:bg-[#0A3D3B] border border-[#CFE4E3] dark:border-[#145250] rounded-2xl p-2 space-y-1.5 shadow-sm">
-                 {[
-                   { id: "Paiement en ligne", name: "Paiement en ligne (Mobile Money & Carte)", icon: <CreditCard size={16}/> },
-                   { id: "Cash on Delivery", name: t('cash_on_delivery', 'Cash on Delivery'), icon: <FileText size={16}/> }
-                 ].map(method => {
-                    const isSelected = paymentMethod === method.id;
-                    return (
-                      <button
-                        key={method.id}
-                        onClick={() => { setPaymentMethod(method.id); setShowPaymentSelector(false); }}
-                        className={`w-full flex items-center justify-between p-4 min-h-[56px] rounded-xl border-2 transition touch-manipulation ${
-                          isSelected
-                            ? 'border-[#0E7673] bg-[#D7F1EA]/40 dark:border-[#38B794] dark:bg-[#0E4A47]/50'
-                            : 'border-transparent hover:bg-[#F5FAFA] dark:hover:bg-[#062625]'
-                        }`}
-                      >
-                         <div className="flex items-center gap-3">
-                            <div className={`w-8 h-8 rounded-full flex items-center justify-center font-bold text-xs ${
-                              isSelected
-                                ? 'bg-[#0E7673] text-white dark:bg-[#38B794] dark:text-[#0A3D3B]'
-                                : 'bg-[#E7F1F1] dark:bg-[#062625] text-[#0E7673] dark:text-[#38B794]'
-                            }`}>
-                              {method.icon}
-                            </div>
-                            <span className="font-bold text-sm text-[#0A3D3B] dark:text-white">{method.name}</span>
-                         </div>
-                         <div className={`w-5 h-5 rounded-full border-2 flex items-center justify-center ${
-                           isSelected ? 'border-[#0E7673] dark:border-[#38B794]' : 'border-[#CFE4E3] dark:border-[#145250]'
-                         }`}>
-                           {isSelected && <div className="w-2.5 h-2.5 rounded-full bg-[#0E7673] dark:bg-[#38B794]"></div>}
-                         </div>
-                      </button>
-                    );
-                 })}
+              <div className="w-10 h-10 rounded-xl bg-[#FFCC00] text-[#0A3D3B] flex items-center justify-center font-extrabold text-[11px] shrink-0">
+                MTN
               </div>
-            )}
+              <div className="flex-1 min-w-0">
+                <p className="font-bold text-sm text-[#0A3D3B] dark:text-white">MTN Mobile Money</p>
+                <p className="text-[11px] text-[#5C807F] dark:text-[#9FC8C7]">Paiement instantané sécurisé</p>
+              </div>
+              <span className={`w-5 h-5 rounded-full border-2 flex items-center justify-center shrink-0 ${
+                selectedChannel === 'mtn' ? 'border-[#0E7673] dark:border-[#38B794]' : 'border-[#CFE4E3] dark:border-[#145250]'
+              }`}>
+                {selectedChannel === 'mtn' && <span className="w-2.5 h-2.5 rounded-full bg-[#0E7673] dark:bg-[#38B794]" />}
+              </span>
+            </button>
+
+            {/* Orange Money */}
+            <button
+              type="button"
+              onClick={() => { setSelectedChannel('orange'); setPaymentMethod('Fapshi'); }}
+              className={`w-full p-3.5 rounded-2xl border flex items-center gap-3.5 transition text-left ${
+                selectedChannel === 'orange'
+                  ? 'bg-[#E7F1F1] dark:bg-[#0E4A47] border-[#0E7673] dark:border-[#38B794]'
+                  : 'bg-white dark:bg-[#0A3D3B] border-[#CFE4E3] dark:border-[#145250]'
+              }`}
+            >
+              <div className="w-10 h-10 rounded-xl bg-[#FF7900] text-white flex items-center justify-center font-extrabold text-[11px] shrink-0">
+                OM
+              </div>
+              <div className="flex-1 min-w-0">
+                <p className="font-bold text-sm text-[#0A3D3B] dark:text-white">Orange Money</p>
+                <p className="text-[11px] text-[#5C807F] dark:text-[#9FC8C7]">Paiement instantané sécurisé</p>
+              </div>
+              <span className={`w-5 h-5 rounded-full border-2 flex items-center justify-center shrink-0 ${
+                selectedChannel === 'orange' ? 'border-[#0E7673] dark:border-[#38B794]' : 'border-[#CFE4E3] dark:border-[#145250]'
+              }`}>
+                {selectedChannel === 'orange' && <span className="w-2.5 h-2.5 rounded-full bg-[#0E7673] dark:bg-[#38B794]" />}
+              </span>
+            </button>
+
+            {/* Autre moyen : Espèces à la livraison / retrait */}
+            <button
+              type="button"
+              onClick={() => { setSelectedChannel('cod'); setPaymentMethod('Cash on Delivery'); }}
+              className={`w-full py-3 px-4 rounded-full border text-xs font-bold flex items-center justify-center gap-2 transition ${
+                selectedChannel === 'cod'
+                  ? 'border-[#0E7673] bg-[#0E7673]/10 text-[#0E7673] dark:border-[#38B794] dark:text-[#38B794]'
+                  : 'border-[#CFE4E3] dark:border-[#145250] text-[#0E7673] dark:text-[#38B794] bg-white dark:bg-[#0A3D3B]'
+              }`}
+            >
+              <Banknote size={15} />
+              <span>Autres moyens (Paiement à la livraison)</span>
+            </button>
          </div>
 
-         {/* Totals */}
-         <div className="bg-white dark:bg-[#0A3D3B] border border-[#CFE4E3] dark:border-[#145250] rounded-2xl p-5 space-y-3">
-            <div className="flex justify-between text-sm">
-               <span className="text-[#5C807F] dark:text-[#9FC8C7]">{t('subtotal', 'Subtotal')}</span>
-               <span className="font-bold text-[#0A3D3B] dark:text-white">{formatCurrency(totalItemsPrice)}</span>
+         {/* Récapitulatif */}
+         <div className="bg-white dark:bg-[#0A3D3B] border border-[#E7F1F1] dark:border-[#145250] rounded-2xl p-4 space-y-2">
+            <h4 className="text-sm font-bold text-[#0A3D3B] dark:text-white mb-1">Récapitulatif</h4>
+            <div className="flex justify-between text-xs text-[#5C807F] dark:text-[#9FC8C7]">
+               <span>Sous-total</span>
+               <span className="font-semibold text-[#0A3D3B] dark:text-white tabular-nums">{formatCurrency(totalItemsPrice)}</span>
             </div>
-            <div className="flex justify-between text-sm">
-               <span className="text-[#5C807F] dark:text-[#9FC8C7]">{t('delivery_fee', 'Delivery Fee')}</span>
-               <span className="font-bold text-[#0A3D3B] dark:text-white">{formatCurrency(deliveryFee)}</span>
+            <div className="flex justify-between text-xs text-[#5C807F] dark:text-[#9FC8C7]">
+               <span>{deliveryMethod === 'delivery' ? 'Livraison' : 'Retrait en officine'}</span>
+               <span className="font-semibold text-[#0A3D3B] dark:text-white tabular-nums">{deliveryFee === 0 ? '0 XAF' : formatCurrency(deliveryFee)}</span>
             </div>
-            <div className="h-px bg-[#CFE4E3] dark:bg-[#145250] my-2"></div>
-            <div className="flex justify-between">
-               <span className="font-bold text-[#0A3D3B] dark:text-white text-lg">{t('total', 'Total')}</span>
-               <span className="font-bold text-[#0E7673] dark:text-[#38B794] text-xl">{formatCurrency(totalItemsPrice + deliveryFee)}</span>
+            <div className="h-px bg-[#E7F1F1] dark:bg-[#145250] my-1.5"></div>
+            <div className="flex justify-between items-center">
+               <span className="font-bold text-[#0A3D3B] dark:text-white text-base">Total à payer</span>
+               <span className="font-extrabold text-[#0A3D3B] dark:text-white text-lg tabular-nums">{formatCurrency(totalItemsPrice + deliveryFee)}</span>
             </div>
          </div>
 
-         {/* Spacer for bottom bar */}
-         <div className="h-24"></div>
+         <div className="h-6"></div>
       </div>
 
-      <div className="sticky bottom-0 left-0 right-0 bg-white/95 dark:bg-[#0A3D3B]/95 backdrop-blur-md border-t border-[#CFE4E3] dark:border-[#145250] p-4 px-6 pb-6 z-20 shadow-lg">
+      <div className="shrink-0 bg-white/95 dark:bg-[#0A3D3B]/95 backdrop-blur-md border-t border-[#E7F1F1] dark:border-[#145250] px-5 pt-3.5 pb-4 z-20 space-y-2">
          <button 
+           type="button"
            disabled={processing}
-           className="w-full bg-[#0E7673] hover:bg-[#0A5A58] text-white rounded-full font-bold py-4 min-h-[56px] shadow-sm transition disabled:opacity-50 touch-manipulation cursor-pointer flex items-center justify-center gap-2"
+           className="w-full bg-[#0E7673] hover:bg-[#0A5A58] text-white rounded-full font-bold py-3.5 px-5 min-h-[50px] shadow-sm transition disabled:opacity-50 cursor-pointer flex items-center justify-center gap-2 text-sm active:scale-[0.99]"
            onClick={handleConfirmOrder}
          >
             {processing ? (
               <>
-                <Loader2 size={20} className="animate-spin" />
-                <span>{t('processing', 'Traitement en cours...')}</span>
+                <Loader2 size={18} className="animate-spin" />
+                <span>{t('processing', 'Validation en cours...')}</span>
               </>
-            ) : (requiresPrescription && !prescriptionUrl ? "Ajouter l'ordonnance et valider" : t('confirm_pay', 'Confirmer et Payer'))}
+            ) : requiresPrescription && !prescriptionUrl ? (
+              "Ajouter l'ordonnance pour valider"
+            ) : (
+              <span className="tabular-nums">
+                {selectedChannel === 'cod' ? 'Confirmer' : 'Payer'} · {formatCurrency(totalItemsPrice + deliveryFee)}
+              </span>
+            )}
          </button>
+         <p className="text-[11px] text-[#5C807F] dark:text-[#9FC8C7] flex items-center justify-center gap-1">
+            <Lock size={11} className="text-[#0E7673] dark:text-[#38B794]" />
+            Paiement chiffré et sécurisé
+         </p>
       </div>
       
       {/* Address Selector Popup */}

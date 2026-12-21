@@ -8,6 +8,7 @@ import { AppShell } from './components/layout/AppShell';
 import { RoleLayout } from './components/layout/RoleLayout';
 import { Onboarding } from './pages/auth/Onboarding';
 import { PharmacistRegistration } from './pages/auth/PharmacistRegistration';
+import { FreelanceRegistration } from './pages/auth/FreelanceRegistration';
 import { DriverRegistration } from './pages/auth/DriverRegistration';
 import { ForgetPassword } from './pages/auth/ForgetPassword';
 
@@ -20,6 +21,7 @@ import { PatientTracking } from './pages/patient/Tracking';
 import { PatientPrescriptionUpload } from './pages/patient/PrescriptionUpload';
 import { SmartScanner } from './pages/patient/SmartScanner';
 import { Messages } from './pages/patient/Messages';
+import { ConsultPharmacist } from './pages/patient/ConsultPharmacist';
 import { PatientNotifications } from './pages/patient/Notifications';
 import { PatientReminders } from './pages/patient/Reminders';
 import { PatientCart } from './pages/patient/Cart';
@@ -43,6 +45,9 @@ import { PharmacistSupport } from './pages/pharmacist/Support';
 import { PharmacistSales } from './pages/pharmacist/Sales';
 import { PharmacistCustomers } from './pages/pharmacist/Customers';
 import { PharmacistPayments } from './pages/pharmacist/Payments';
+
+import { FreelanceHome } from './pages/freelance/Home';
+import { FreelanceProfileAndRates } from './pages/freelance/ProfileAndRates';
 
 import { DeliveryHome } from './pages/delivery/Home';
 import { DeliveryOrderDetails } from './pages/delivery/OrderDetails';
@@ -113,6 +118,7 @@ export default function App() {
           <Route path="/" element={<Onboarding />} />
           <Route path="/forget-password" element={<ForgetPassword />} />
           <Route path="/pharmacist-registration" element={<PharmacistRegistration />} />
+          <Route path="/freelance-registration" element={<FreelanceRegistration />} />
           <Route path="/driver-registration" element={<DriverRegistration />} />
 
           {/* Patient Routes - Within BottomNav layout */}
@@ -136,6 +142,7 @@ export default function App() {
             <Route path="fapshi-sandbox-checkout" element={<FapshiSandboxCheckout />} />
             <Route path="fapshi-checkout" element={<FapshiSandboxCheckout />} />
             <Route path="tracking/:id" element={<PatientTracking />} />
+            <Route path="consult" element={<ConsultPharmacist />} />
             <Route path="messages" element={<Messages />} />
             <Route path="messages/:id" element={<Messages />} />
             <Route path="prescription-upload" element={<SmartScanner />} />
@@ -164,6 +171,15 @@ export default function App() {
             <Route path="support" element={<PharmacistSupport />} />
             <Route path="messages" element={<Messages />} />
             <Route path="messages/:id" element={<Messages />} />
+          </Route>
+
+          {/* Freelance Pharmacist Routes */}
+          <Route path="/freelance" element={<RoleLayout role="freelance" />}>
+            <Route index element={<FreelanceHome />} />
+            <Route path="messages" element={<Messages />} />
+            <Route path="messages/:id" element={<Messages />} />
+            <Route path="rates" element={<FreelanceProfileAndRates />} />
+            <Route path="profile" element={<FreelanceProfileAndRates />} />
           </Route>
 
           {/* Delivery Routes */}

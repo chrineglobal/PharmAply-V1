@@ -1,25 +1,20 @@
 import { NavLink } from "react-router-dom";
-import { Home, ClipboardList, User, Package, Settings, History, MapPin, ScanLine, ShoppingCart, BarChart2 } from "lucide-react";
+import { Home, ClipboardList, User, Package, Settings, History, MapPin, ScanLine, Stethoscope, BarChart2, MessageCircle, Wallet } from "lucide-react";
 import { cn } from "@/src/lib/utils";
 import { useTranslation } from "react-i18next";
-import { useCart } from "../CartProvider";
-import { useTheme } from "../ThemeProvider";
 
 interface BottomNavProps {
-  role: "patient" | "pharmacist" | "delivery" | "admin";
+  role: "patient" | "pharmacist" | "freelance" | "delivery" | "admin";
 }
 
 export function BottomNav({ role }: BottomNavProps) {
   const { t } = useTranslation();
-  const { cartCount } = useCart();
-  const theme = useTheme();
-  const primaryColor = theme.primaryColor || '#0E7673';
 
   const patientLinks = [
     { to: "/patient", icon: Home, label: t('nav.home', 'Accueil'), badge: 0 },
     { to: "/patient/orders", icon: ClipboardList, label: t('nav.orders', 'Commandes'), badge: 0 },
     { to: "/patient/prescription-upload", icon: ScanLine, label: t('nav.scan', 'Scanner'), badge: 0, isCenter: true },
-    { to: "/patient/cart", icon: ShoppingCart, label: t('nav.cart', 'Panier'), badge: cartCount },
+    { to: "/patient/consult", icon: Stethoscope, label: t('nav.consult', 'Pharmacien'), badge: 0 },
     { to: "/patient/profile", icon: User, label: t('nav.profile', 'Profil'), badge: 0 },
   ];
 
@@ -45,11 +40,20 @@ export function BottomNav({ role }: BottomNavProps) {
     { to: "/admin/settings", icon: Settings, label: t('nav.settings', "Paramètres") },
   ];
 
+  const freelanceLinks = [
+    { to: "/freelance", icon: Home, label: t('nav.home', 'Accueil') },
+    { to: "/freelance/messages", icon: MessageCircle, label: t('nav.consults', 'Consults') },
+    { to: "/freelance/rates", icon: Wallet, label: t('nav.rates', 'Tarifs') },
+    { to: "/freelance/profile", icon: User, label: t('nav.profile', 'Profil') },
+  ];
+
   const links =
     role === "patient"
       ? patientLinks
       : role === "pharmacist"
       ? pharmacistLinks
+      : role === "freelance"
+      ? freelanceLinks
       : role === "delivery"
       ? deliveryLinks
       : adminLinks;
@@ -69,16 +73,12 @@ export function BottomNav({ role }: BottomNavProps) {
             >
               <div className="absolute -top-6 flex items-center justify-center">
                 <div 
-                  className="rounded-full w-14 h-14 flex items-center justify-center text-white transition-all active:scale-95 border-4 border-white dark:border-[#062625] shadow-md"
-                  style={{
-                    backgroundColor: primaryColor,
-                    boxShadow: `0 8px 20px ${primaryColor}45`
-                  }}
+                  className="rounded-full w-14 h-14 flex items-center justify-center text-white bg-[#0E7673] hover:bg-[#0A5A58] transition-all active:scale-95 border-4 border-white dark:border-[#062625] shadow-[0_8px_20px_rgba(14,118,115,0.40)]"
                 >
                   <Icon size={24} strokeWidth={2.5} />
                 </div>
               </div>
-              <span className="font-headline text-[10px] font-bold text-[#0A3D3B] dark:text-[#CFE4E3] mt-6 group-hover:text-[#0E7673] transition-colors">
+              <span className="font-headline text-[10px] font-bold text-[#0E7673] dark:text-[#38B794] mt-6 transition-colors">
                 {link.label}
               </span>
             </NavLink>
@@ -89,7 +89,7 @@ export function BottomNav({ role }: BottomNavProps) {
           <NavLink
             key={link.to}
             to={link.to}
-            end={link.to === "/patient" || link.to === "/pharmacist" || link.to === "/delivery" || link.to === "/admin"}
+            end={link.to === "/patient" || link.to === "/pharmacist" || link.to === "/freelance" || link.to === "/delivery" || link.to === "/admin"}
             className={({ isActive }) =>
               cn(
                 "group relative flex flex-col items-center justify-center w-16 h-full transition-all duration-300",

@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useRef, useMemo } from "react";
 import { 
-  ArrowLeft, Send, Phone, User, Store, Bike, Package, 
+  ArrowLeft, Send, Phone, Video, User, Store, Bike, Package, 
   ShieldCheck, CheckCheck, Search, Headphones, MessageCircle, 
   ChevronRight, Clock, FileText, AlertCircle
 } from "lucide-react";
@@ -18,6 +18,7 @@ import { DarkModeToggle } from "../../components/DarkModeToggle";
 import { LanguageSwitcher } from "../../components/LanguageSwitcher";
 import { useUserProfiles } from "../../lib/userSync";
 import { UserAvatar } from "../../components/common/UserAvatar";
+import { ConsultCallModal, ConsultCallSession } from "../../components/consultation/ConsultCallModal";
 import toast from "react-hot-toast";
 
 interface ConversationItem {
@@ -47,10 +48,12 @@ export function Messages() {
 
   // Role detection
   const rawRole = (role || userData?.role || '').toLowerCase();
-  const isPharmacist = ['pharmacist', 'pharmacy', 'vendor', 'team_member', 'team', 'staff', 'cashier'].some(r => rawRole.includes(r)) || location.pathname.startsWith('/pharmacist');
+  const isFreelance = rawRole === 'freelance_pharmacist' || location.pathname.startsWith('/freelance');
+  const isPharmacist = !isFreelance && (['pharmacist', 'pharmacy', 'vendor', 'team_member', 'team', 'staff', 'cashier'].some(r => rawRole.includes(r)) || location.pathname.startsWith('/pharmacist'));
   const isDriver = ['delivery', 'driver', 'courier', 'livreur'].some(r => rawRole.includes(r)) || location.pathname.startsWith('/delivery');
   const isAdmin = ['admin', 'superadmin', 'manager'].some(r => rawRole.includes(r)) || location.pathname.startsWith('/admin');
-  const isPatient = !isPharmacist && !isDriver && !isAdmin;
+  const isPatient = !isFreelance && !isPharmacist && !isDriver && !isAdmin;
+  const msgBasePath = isFreelance ? '/freelance/messages' : isPharmacist ? '/pharmacist/messages' : isDriver ? '/delivery/messages' : '/patient/messages';
 
   // Sanitize route ID
   const routeId = useMemo(() => {
@@ -72,6 +75,7 @@ export function Messages() {
   const [input, setInput] = useState("");
   const [loadingContext, setLoadingContext] = useState(true);
   const [activePartner, setActivePartner] = useState<ConversationItem | null>(null);
+  const [activeCall, setActiveCall] = useState<ConsultCallSession | null>(null);
 
   const messagesEndRef = useRef<HTMLDivElement>(null);
 
@@ -233,13 +237,59 @@ export function Messages() {
           }
 
           const convList = Array.from(itemsMap.values());
-          setConversations(convList);
+          setConversations((prev) => {
+            const consultOnes = prev.filter((c) => c.id.startsWith('consult_'));
+            const merged = new Map<string, ConversationItem>();
+            convList.forEach((c) => merged.set(c.id, c));
+            consultOnes.forEach((c) => merged.set(c.id, c));
+            return Array.from(merged.values());
+          });
 
           // If no activeId, select the first available
           if (!activeId && convList.length > 0) {
             setActiveId(convList[0].id);
           }
         });
+
+        // 3. Also listen to direct freelance consultation messages (consult_<freelanceId>_<patientId>)
+        const consultField = isFreelance ? 'pharmacistId' : isPharmacist ? 'pharmacyId' : 'patientId';
+        const consultTarget = isFreelance ? user.uid : isPharmacist ? pharmacyId : user.uid;
+        if (isPatient || isFreelance || isPharmacist) {
+          const consultQ = query(
+            collection(db, 'messages'),
+            where(consultField, '==', consultTarget),
+            limit(100)
+          );
+          unsubscribeMessages = onSnapshot(consultQ, (mSnap) => {
+            const consultMap = new Map<string, ConversationItem>();
+            mSnap.docs.forEach((d) => {
+              const m = d.data() as any;
+              if (!m.relatedId || !String(m.relatedId).startsWith('consult_')) return;
+              if (consultMap.has(m.relatedId)) return;
+              const isFromMe = m.senderId === user.uid;
+              consultMap.set(m.relatedId, {
+                id: m.relatedId,
+                type: 'patient',
+                title: (isFreelance || isPharmacist)
+                  ? (m.patientName || (isFromMe ? 'Patient' : m.senderName) || 'Patient')
+                  : (m.pharmacistName || m.pharmacyName || (!isFromMe ? m.senderName : 'Pharmacien Freelance') || 'Pharmacien Freelance'),
+                subtitle: 'Consultation en direct',
+                roleBadge: (isFreelance || isPharmacist) ? t('patient', 'Patient') : t('freelance_pharmacist', 'Pharmacien Freelance'),
+                photoUrl: isFromMe ? '' : (m.senderPhoto || ''),
+                partnerId: (isFreelance || isPharmacist) ? (m.patientId || '') : (m.pharmacistId || m.receiverId || ''),
+                partnerType: (isFreelance || isPharmacist) ? 'patient' : 'pharmacist'
+              });
+            });
+            if (consultMap.size > 0) {
+              setConversations((prev) => {
+                const merged = new Map<string, ConversationItem>();
+                prev.forEach((c) => merged.set(c.id, c));
+                consultMap.forEach((c, k) => merged.set(k, c));
+                return Array.from(merged.values());
+              });
+            }
+          });
+        }
       } catch (err) {
         console.error("Error loading conversations:", err);
       }
@@ -287,6 +337,78 @@ export function Messages() {
           return;
         }
 
+        if (activeId.startsWith('consult_')) {
+          const navPartner = (location.state as any)?.consultPartner;
+          if (navPartner && isMounted) {
+            setActivePartner(navPartner);
+            setLoadingContext(false);
+            return;
+          }
+          const parts = activeId.split('_');
+          const consultFreelanceId = parts[1] || '';
+          const consultPatientId = parts.slice(2).join('_') || '';
+          if ((isFreelance || isPharmacist) && consultPatientId) {
+            let pName = 'Patient';
+            let pPhone = '';
+            let pPhoto = '';
+            try {
+              const uSnap = await getDoc(doc(db, 'users', consultPatientId));
+              if (uSnap.exists()) {
+                const uData: any = uSnap.data();
+                pName = uData.name || uData.fullName || uData.displayName || 'Patient';
+                pPhone = uData.phone || uData.phoneNumber || '';
+                pPhoto = uData.photoURL || uData.photoUrl || uData.avatar_url || '';
+              }
+            } catch {}
+            if (isMounted) {
+              setActivePartner({
+                id: activeId,
+                type: 'patient',
+                title: pName,
+                subtitle: 'Consultation patient',
+                roleBadge: t('patient', 'Patient'),
+                phone: pPhone,
+                photoUrl: pPhoto,
+                partnerId: consultPatientId,
+                partnerType: 'patient'
+              });
+              setLoadingContext(false);
+            }
+            return;
+          } else if (consultFreelanceId) {
+            let docName = 'Pharmacien Freelance';
+            let docSubtitle = 'Consultation en direct';
+            let docPhone = '';
+            let docPhoto = '';
+            try {
+              const uSnap = await getDoc(doc(db, 'users', consultFreelanceId));
+              if (uSnap.exists()) {
+                const uData: any = uSnap.data();
+                const rawName = uData.name || uData.fullName || uData.displayName || '';
+                docName = rawName ? (/^dr\.?\s/i.test(rawName) ? rawName : `Dr. ${rawName}`) : docName;
+                docSubtitle = uData.specialty || docSubtitle;
+                docPhone = uData.phone || '';
+                docPhoto = uData.photoURL || uData.photoUrl || uData.avatar_url || '';
+              }
+            } catch {}
+            if (isMounted) {
+              setActivePartner({
+                id: activeId,
+                type: 'patient',
+                title: docName,
+                subtitle: docSubtitle,
+                roleBadge: t('freelance_pharmacist', 'Pharmacien Freelance'),
+                phone: docPhone,
+                photoUrl: docPhoto,
+                partnerId: consultFreelanceId,
+                partnerType: 'pharmacist'
+              });
+              setLoadingContext(false);
+            }
+            return;
+          }
+        }
+
         const oSnap = await getDoc(doc(db, 'orders', activeId));
         if (oSnap.exists() && isMounted) {
           const oData: any = oSnap.data();
@@ -312,7 +434,7 @@ export function Messages() {
 
     fetchDirect();
     return () => { isMounted = false; };
-  }, [activeId, conversations, isPharmacist, isDriver, t]);
+  }, [activeId, conversations, isPharmacist, isDriver, location.state, t]);
 
   // Realtime listener for messages in active conversation
   useEffect(() => {
@@ -351,11 +473,16 @@ export function Messages() {
     const msgText = input.trim();
     setInput("");
 
+    const isConsult = activeId.startsWith('consult_');
+    const consultParts = isConsult ? activeId.split('_') : [];
+    const consultPharmacyId = isConsult ? (consultParts[1] || '') : '';
+    const consultPatientId = isConsult ? consultParts.slice(2).join('_') : '';
+
     const tempId = `temp_${Date.now()}`;
     const newMsg = {
       id: tempId,
       relatedId: activeId,
-      orderId: activePartner?.type !== 'support' ? activeId : '',
+      orderId: activePartner?.type !== 'support' && !isConsult ? activeId : '',
       senderId: user.uid,
       senderName: myDisplayName,
       senderPhoto: myPhoto,
@@ -368,7 +495,7 @@ export function Messages() {
     setMessages(prev => [...prev, newMsg]);
 
     try {
-      await addDoc(collection(db, 'messages'), {
+      const payload: Record<string, any> = {
         relatedId: activeId,
         orderId: newMsg.orderId,
         senderId: newMsg.senderId,
@@ -378,14 +505,29 @@ export function Messages() {
         senderType: newMsg.senderType,
         text: msgText,
         createdAt: serverTimestamp()
-      });
+      };
+      if (isConsult) {
+        payload.conversationType = 'consultation';
+        payload.pharmacistId = consultPharmacyId;
+        payload.patientId = consultPatientId;
+        if (!isFreelance && !isPharmacist && activePartner?.title) {
+          payload.pharmacistName = activePartner.title;
+        }
+        if (isPatient) {
+          payload.patientName = myDisplayName;
+        }
+      }
+      await addDoc(collection(db, 'messages'), payload);
 
       // Notification
       if (activePartner?.partnerId && activePartner.partnerId !== user.uid) {
+        const targetPrefix = isConsult
+          ? (isPatient ? 'freelance' : 'patient')
+          : (activePartner.partnerType === 'patient' ? 'patient' : activePartner.partnerType === 'driver' ? 'delivery' : 'pharmacist');
         await addDoc(collection(db, 'notifications'), {
           userId: activePartner.partnerId,
           targetRole: activePartner.partnerType || 'user',
-          targetUrl: `/${activePartner.partnerType === 'patient' ? 'patient' : activePartner.partnerType === 'driver' ? 'delivery' : 'pharmacist'}/messages/${activeId}`,
+          targetUrl: `/${targetPrefix}/messages/${activeId}`,
           type: 'new_message',
           title: `Nouveau message de ${myDisplayName}`,
           message: msgText.length > 60 ? msgText.slice(0, 57) + '...' : msgText,
@@ -514,7 +656,7 @@ export function Messages() {
               const sId = `support_${user?.uid}`;
               setActiveId(sId);
               setMobileShowChat(true);
-              navigate(isPharmacist ? `/pharmacist/messages/${sId}` : isDriver ? `/delivery/messages/${sId}` : `/patient/messages/${sId}`);
+              navigate(`${msgBasePath}/${sId}`);
             }}
             className={`p-3.5 flex items-center gap-3 cursor-pointer transition border-l-4 ${
               activeId.startsWith('support_') 
@@ -557,7 +699,7 @@ export function Messages() {
                   onClick={() => {
                     setActiveId(conv.id);
                     setMobileShowChat(true);
-                    navigate(isPharmacist ? `/pharmacist/messages/${conv.id}` : isDriver ? `/delivery/messages/${conv.id}` : `/patient/messages/${conv.id}`);
+                    navigate(`${msgBasePath}/${conv.id}`);
                   }}
                   className={`p-3.5 flex items-center gap-3 cursor-pointer transition border-l-4 ${
                     isSelected 
@@ -663,7 +805,7 @@ export function Messages() {
           </div>
 
           <div className="flex items-center gap-2">
-            {activePartner?.type !== 'support' && isPharmacist && activePartner?.id && (
+            {activePartner?.type !== 'support' && isPharmacist && activePartner?.id && !activeId.startsWith('consult_') && (
               <button
                 type="button"
                 onClick={() => navigate(`/pharmacist/order/${activePartner.id}`)}
@@ -674,7 +816,52 @@ export function Messages() {
               </button>
             )}
 
-            {activePartner?.phone && (
+            {activeId.startsWith('consult_') && activePartner?.partnerId && user?.uid && (
+              <>
+                <button
+                  type="button"
+                  onClick={() =>
+                    setActiveCall({
+                      roomId: activeId,
+                      mode: 'audio',
+                      direction: 'outgoing',
+                      callerId: user.uid,
+                      callerName: myDisplayName,
+                      callerPhoto: myPhoto,
+                      calleeId: activePartner.partnerId!,
+                      calleeName: liveActivePartnerName,
+                      calleePhoto: liveActivePartnerPhoto,
+                    })
+                  }
+                  className="w-9 h-9 rounded-full flex items-center justify-center transition shadow-xs bg-[#E7F1F1] text-[#0E7673] dark:bg-[#0E4A47] dark:text-[#38B794] hover:bg-[#D7F1EA]"
+                  title="Appel audio"
+                >
+                  <Phone size={16} />
+                </button>
+                <button
+                  type="button"
+                  onClick={() =>
+                    setActiveCall({
+                      roomId: activeId,
+                      mode: 'video',
+                      direction: 'outgoing',
+                      callerId: user.uid,
+                      callerName: myDisplayName,
+                      callerPhoto: myPhoto,
+                      calleeId: activePartner.partnerId!,
+                      calleeName: liveActivePartnerName,
+                      calleePhoto: liveActivePartnerPhoto,
+                    })
+                  }
+                  className="w-9 h-9 rounded-full flex items-center justify-center transition shadow-xs bg-[#0E7673] text-white hover:bg-[#0A5A58]"
+                  title="Appel vidéo"
+                >
+                  <Video size={16} />
+                </button>
+              </>
+            )}
+
+            {!activeId.startsWith('consult_') && activePartner?.phone && (
               <a 
                 href={`tel:${activePartner.phone}`}
                 className="w-9 h-9 rounded-full flex items-center justify-center transition shadow-xs bg-[#D7F1EA] text-[#0E7673] dark:bg-[#0E4A47] dark:text-[#38B794] hover:bg-[#CFE4E3]"
@@ -788,6 +975,12 @@ export function Messages() {
           </button>
         </div>
       </div>
+
+      {/* Live WebRTC Audio / Video Call Modal */}
+      <ConsultCallModal
+        session={activeCall}
+        onClose={() => setActiveCall(null)}
+      />
 
     </div>
   );

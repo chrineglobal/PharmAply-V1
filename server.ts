@@ -110,144 +110,179 @@ async function startServer() {
     return raw && raw.length < 250 ? raw : fallbackMessage;
   }
 
-  // Fallback intelligent clinicien & officines de garde quand le quota Gemini est dépassé
-  function generateFallbackPharmacyResponse(lastText: string, userLat: number = 4.0511, userLng: number = 9.7679) {
-    const query = (lastText || "").toLowerCase();
+  // Détecteur strict des demandes de conseil médical ou pharmaceutique (même en cas d'insistance)
+  function isMedicalOrPharmaAdviceQuery(rawText: string): boolean {
+    const q = (rawText || "").toLowerCase();
+    // Si l'utilisateur demande uniquement à chercher/trouver le produit dans l'app ou à commander, ce n'est pas un conseil médical
+    const isPureAppLookup = (
+      (q.includes("je cherche") || q.includes("rechercher") || q.includes("trouver le") || q.includes("où trouver") || q.includes("disponible") || q.includes("catalogue") || q.includes("prix")) &&
+      !q.includes("posologie") &&
+      !q.includes("dose") &&
+      !q.includes("combien") &&
+      !q.includes("prendre") &&
+      !q.includes("conseil") &&
+      !q.includes("interaction") &&
+      !q.includes("effet") &&
+      !q.includes("contre-indication") &&
+      !q.includes("mal ") &&
+      !q.includes("fièvre") &&
+      !q.includes("fievre") &&
+      !q.includes("douleur") &&
+      !q.includes("soigner") &&
+      !q.includes("recommande") &&
+      !q.includes("propose") &&
+      !q.includes("remplacer") &&
+      !q.includes("équivalent") &&
+      !q.includes("equivalent")
+    );
+    if (isPureAppLookup) return false;
 
-    const defaultPharmacies = [
-      {
-        title: "Pharmacie du Centre - Akwa",
-        uri: "https://www.google.com/maps/search/?api=1&query=Pharmacie+du+Centre+Douala",
-        address: "Boulevard de la Liberté, Akwa, Douala",
-        phone: "+237 233 42 14 56",
-        status: "Ouverte 24h/24 • Service de Garde",
-        reviewSnippets: ["Service de garde 24h/24, large stock de médicaments d'urgence et perfusion."],
-      },
-      {
-        title: "Pharmacie des Palmiers - Bonanjo",
-        uri: "https://www.google.com/maps/search/?api=1&query=Pharmacie+des+Palmiers+Douala",
-        address: "Rue des Cocotiers, Bonanjo, Douala",
-        phone: "+237 233 42 88 12",
-        status: "Ouverte jusqu'à 22h",
-        reviewSnippets: ["Conseils pharmaceutiques avisés pour enfants et adultes, ordonnances urgentes."],
-      },
-      {
-        title: "Pharmacie de la Liberté - Deido",
-        uri: "https://www.google.com/maps/search/?api=1&query=Pharmacie+de+la+Liberte+Douala",
-        address: "Rond-point Deido, Douala",
-        phone: "+237 233 40 55 90",
-        status: "Service de nuit & garde",
-        reviewSnippets: ["Officine de référence pour les ordonnances nocturnes et antipaludéens."],
-      },
-      {
-        title: "Pharmacie de l'Aéroport - Bonapriso",
-        uri: "https://www.google.com/maps/search/?api=1&query=Pharmacie+Aeroport+Bonapriso+Douala",
-        address: "Avenue de Gaulle, Bonapriso, Douala",
-        phone: "+237 233 43 01 22",
-        status: "Ouverte 7j/7",
-        reviewSnippets: ["Stock complet en antibiotiques, antalgiques et matériel médical."],
-      }
+    const medicalPatterns = [
+      "posologie", "dosage", "combien prendre", "quelle dose", "dose maximale",
+      "conseil pharmaceutique", "conseil médical", "conseil medical", "avis médical",
+      "quel médicament", "quel medicament", "que prendre", "quoi prendre",
+      "médicament pour", "medicament pour", "recommande", "propose moi", "proposez",
+      "prescrire", "traitement", "soigner", "guérir", "guerir", "soulager",
+      "interaction", "contre-indication", "contre indication", "effet secondaire", "effets indésirables", "effets secondaires",
+      "allergie", "surdosage", "enceinte", "grossesse", "allaitement", "nourrisson",
+      "symptôme", "symptome", "diagnostic", "j'ai mal", "mal de tête", "mal au ventre",
+      "mal à la gorge", "fièvre", "fievre", "toux", "diarrhée", "diarrhee", "vomissement",
+      "infection", "antibiotique", "anti-inflammatoire", "douleur", "vertige",
+      "tension artérielle", "diabète", "diabete", "paludisme", "grippe", "rhume",
+      "expliquer mon ordonnance", "comment prendre", "à quel moment prendre",
+      "est-ce que je peux prendre", "puis-je prendre", "sans danger", "remplacer ce médicament"
     ];
 
-    const isPharmacySearch = (
-      query.includes("pharmacie") ||
-      query.includes("garde") ||
-      query.includes("ouvert") ||
-      query.includes("proche") ||
-      query.includes("nuit") ||
-      query.includes("adresse") ||
-      query.includes("trouver") ||
-      query.includes("où acheter") ||
-      query.includes("maps") ||
-      query.includes("itineraire") ||
-      query.includes("itinéraire")
-    );
+    return medicalPatterns.some((pattern) => q.includes(pattern));
+  }
 
-    const isParacetamol = query.includes("paracétamol") || query.includes("paracetamol") || query.includes("doliprane") || query.includes("efferalgan") || query.includes("dafalgan");
-    const isIbuprofen = query.includes("ibuprofène") || query.includes("ibuprofene") || query.includes("advil") || query.includes("nurofen") || query.includes("anti-inflammatoire");
-    const isAmoxicillin = query.includes("amoxicilline") || query.includes("amoxicillin") || query.includes("augmentin") || query.includes("antibiotique");
-    const isPainOrFever = query.includes("douleur") || query.includes("fievre") || query.includes("fièvre") || query.includes("mal de tête") || query.includes("courbature");
-    const isOrdonnance = query.includes("ordonnance") || query.includes("prescription") || query.includes("scanner") || query.includes("docteur") || query.includes("medecin");
+  function buildAssistantActions(lastText: string): Array<{ type: string; label: string; query?: string }> {
+    const q = (lastText || "").toLowerCase();
+    const actions: Array<{ type: string; label: string; query?: string }> = [];
 
-    let text = "";
+    if (isMedicalOrPharmaAdviceQuery(lastText) || q.includes("pharmacien") || q.includes("consulter") || q.includes("freelance") || q.includes("en ligne")) {
+      actions.push({ type: "consult_pharmacist", label: "Consulter un pharmacien en ligne" });
+    }
 
-    if (isPharmacySearch) {
-      text = `🩺 **Pharmacies de garde & Ouvertes à proximité** *(Mode Sécurité Officine)*
+    if (q.includes("cherche") || q.includes("trouver") || q.includes("médicament") || q.includes("medicament") || q.includes("catalogue")) {
+      const cleaned = lastText
+        .replace(/je\s+(cherche|recherche|veux\s+trouver)\s+(du|de\s+la|de\s+l'|des|le|la|un|une)?/gi, "")
+        .replace(/où\s+trouver\s+(du|de\s+la|de\s+l'|des|le|la)?/gi, "")
+        .replace(/[?!.]/g, "")
+        .trim();
+      actions.push({
+        type: "search_product",
+        label: cleaned.length >= 2 && cleaned.length <= 40 ? `Rechercher « ${cleaned} »` : "Rechercher dans le catalogue",
+        query: cleaned.length >= 2 && cleaned.length <= 40 ? cleaned : "",
+      });
+    }
 
-En raison d'une forte affluence sur notre analyseur IA en direct, voici la liste des officines de garde de référence immédiatement joignables :
+    if (q.includes("livraison") || q.includes("retard") || q.includes("tarde") || q.includes("express") || q.includes("commande") || q.includes("suivi")) {
+      actions.push({ type: "open_orders", label: "Voir mes commandes & suivis" });
+    }
 
-1. **Pharmacie du Centre - Akwa** : Boulevard de la Liberté • 📞 +237 233 42 14 56 *(Service de Garde 24h/24)*
-2. **Pharmacie des Palmiers - Bonanjo** : Rue des Cocotiers • 📞 +237 233 42 88 12 *(Ouverte jusqu'à 22h)*
-3. **Pharmacie de la Liberté - Deido** : Rond-Point Deido • 📞 +237 233 40 55 90 *(Garde de nuit)*
-4. **Pharmacie de l'Aéroport - Bonapriso** : Avenue de Gaulle • 📞 +237 233 43 01 22 *(7j/7)*
+    if (q.includes("scanner") || q.includes("ordonnance") || q.includes("photo")) {
+      actions.push({ type: "open_scanner", label: "Scanner une ordonnance" });
+    }
 
-🚨 **Numéros d'urgence médicale vitale :**
-* **SAMU** : **15** (ou **112**)
-* **Sapeurs-Pompiers** : **118**
-* **Police Secours** : **117**
+    if (q.includes("support") || q.includes("problème") || q.includes("probleme") || q.includes("aide") || q.includes("bug") || q.includes("retard") || q.includes("tarde") || q.includes("paiement") || actions.length === 0) {
+      actions.push({ type: "contact_support", label: "Contacter le support client" });
+    }
 
-💡 *Vous pouvez également retrouver l'ensemble de nos pharmacies affiliées avec leurs stocks disponibles directement dans l'onglet « Recherche » de PharmAply.*`;
-    } else if (isParacetamol || (isPainOrFever && !isIbuprofen)) {
-      text = `💊 **Conseils cliniques d'officine : Paracétamol (Doliprane, Dafalgan, Efferalgan)**
+    return actions;
+  }
 
-Le paracétamol est l'antalgique et antipyrétique de première intention pour soulager douleurs et fièvre.
+  // Fallback strict d'aide à l'utilisation & support client (ZÉRO conseil pharmaceutique)
+  function generateFallbackSupportResponse(lastText: string) {
+    const query = (lastText || "").toLowerCase();
 
-📋 **Règles d'or de posologie (Adulte de plus de 50 kg) :**
-* **Dose usuelle :** 500 mg à 1000 mg par prise.
-* **Intervalle minimal :** Respecter impérativement **4 à 6 heures minimum** entre deux prises.
-* **Dose maximale absolue :** **3 grammes par 24h** en automédication (jusqu'à 4 g/24h uniquement sur prescription médicale expresse).
+    if (isMedicalOrPharmaAdviceQuery(lastText)) {
+      return {
+        text: `Je ne suis pas autorisé à donner des conseils pharmaceutiques ou médicaux, ni à recommander ou proposer un médicament — même si vous insistez. Mon rôle est strictement de vous aider à utiliser l'application PharmAply et à contacter le support client.
 
-⚠️ **Précautions cruciales :**
-* **Risque de surdosage hépatique :** Ne jamais combiner deux médicaments contenant du paracétamol (attention aux sirops pour le rhume ou sachets combinés).
-* **Alcool & Foie :** Contre-indiqué en cas d'insuffisance hépatique sévère.
-* En cas de fièvre persistante au-delà de 3 jours ou de douleur au-delà de 5 jours, consultez impérativement un médecin.`;
-    } else if (isIbuprofen) {
-      text = `⚠️ **Conseils cliniques : Ibuprofène & Anti-inflammatoires non stéroïdiens (AINS)**
+Pour obtenir un avis professionnel adapté à votre situation, je vous invite à consulter directement un **pharmacien freelance disponible en ligne** (par message, appel audio ou appel vidéo).
 
-📋 **Posologie habituelle (Adulte) :**
-* 200 mg à 400 mg par prise, toujours au cours d'un repas.
-* Intervalle d'au moins 6 heures. Maximum 1200 mg par jour en automédication.
-* Durée la plus courte possible (3 jours max pour la fièvre, 5 jours pour la douleur).
+*En cas d'urgence vitale, appelez immédiatement le **15 (SAMU)** ou le **112**.*`,
+        mapsPlaces: [],
+        actions: [
+          { type: "consult_pharmacist", label: "Consulter un pharmacien en ligne" },
+          { type: "contact_support", label: "Contacter le support client" },
+        ],
+      };
+    }
 
-🚫 **Contre-indications majeures :**
-* **Grossesse :** Strictement contre-indiqué à partir du début du 6ème mois de grossesse (et déconseillé avant).
-* **Ulcère gastrique**, saignements digestifs ou antécédents d'asthme déclenché par les anti-inflammatoires.
-* **Infections bactériennes :** Éviter formellement en cas de varicelle ou d'infection pulmonaire / cutanée sans avis médical strict.
-* Ne jamais associer deux anti-inflammatoires (ex: aspirine + ibuprofène).`;
-    } else if (isAmoxicillin) {
-      text = `💊 **Conseils cliniques : Amoxicilline (Antibiotique)**
+    if (query.includes("retard") || query.includes("tarde") || query.includes("express") || query.includes("livraison")) {
+      return {
+        text: `Voici comment gérer votre livraison sur **PharmAply** :
 
-L'amoxicilline est un antibiotique de la famille des pénicillines (bêta-lactamines).
+• **Livraison qui tarde :** Ouvrez l'onglet **Commandes**, sélectionnez votre commande pour voir le suivi en direct et contacter votre livreur ou la pharmacie.
+• **Livraison express :** Lors de votre commande, choisissez le mode **Livraison** avec votre adresse exacte pour qu'un livreur disponible soit assigné rapidement.
+• **Besoin d'intervention ?** Si le retard persiste ou en cas de problème, contactez directement notre **support client 24h/24**.`,
+        mapsPlaces: [],
+        actions: [
+          { type: "open_orders", label: "Voir mes commandes & suivis" },
+          { type: "contact_support", label: "Contacter le support client" },
+        ],
+      };
+    }
 
-📋 **Recommandations essentielles :**
-* **Prescription médicale obligatoire :** Les antibiotiques ne traitent que les infections d'origine bactérienne, jamais les virus (grippe, rhume, bronchite virale classique).
-* **Respect strict de la durée :** Prenez le traitement jusqu'au bout prescrit par le médecin, même si les symptômes ont disparu plus tôt.
-* **Horaires réguliers :** Espacer les prises régulièrement (ex: matin et soir à 12h d'intervalle).
+    if (query.includes("commande") || query.includes("commander") || query.includes("payer") || query.includes("panier")) {
+      return {
+        text: `Passer une commande sur **PharmAply** se fait en 3 étapes simples :
 
-⚠️ **Alerte Allergie :**
-En cas d'éruption cutanée, démangeaisons, gonflement des lèvres/visage ou difficultés respiratoires, arrêtez immédiatement le médicament et contactez le **15 (SAMU)**.`;
-    } else if (isOrdonnance) {
-      text = `📋 **Conseils de prise d'ordonnance & Préparation PharmAply**
+1. **Rechercher** : Tapez le nom du médicament dans la barre de recherche (ou scannez votre ordonnance depuis le bouton central **Scanner**).
+2. **Commander** : Ajoutez les articles disponibles au panier, choisissez retrait en officine ou livraison, puis validez le paiement (MTN MoMo / Orange Money).
+3. **Recevoir** : Suivez l'avancement en temps réel depuis l'onglet **Commandes**.`,
+        mapsPlaces: [],
+        actions: [
+          { type: "search_product", label: "Rechercher un produit", query: "" },
+          { type: "open_orders", label: "Voir mes commandes" },
+        ],
+      };
+    }
 
-Pour que votre traitement soit optimal et sécurisé :
-* **Horaires :** Respectez les moments indiqués par votre médecin (à jeun, au milieu du repas, ou au coucher).
-* **Préparation en pharmacie :** Vous pouvez scanner votre ordonnance via le bouton photo de la page d'accueil pour réserver vos médicaments dans l'officine la plus proche.
-* **Questions au pharmacien :** N'hésitez jamais à demander à votre pharmacien d'officine un plan de prise personnalisé si vous prenez plusieurs molécules différentes.`;
-    } else {
-      text = `🩺 **Conseils du Pharmacien Clinicien PharmAply** *(Mode Sécurité Officine)*
+    if (query.includes("pharmacien") || query.includes("en ligne") || query.includes("consulter")) {
+      return {
+        text: `Pour échanger avec un **pharmacien freelance disponible en ligne**, appuyez sur le bouton **Pharmacien** dans la barre de navigation du bas (ou utilisez le bouton ci-dessous).
 
-*Note : Notre service d'analyse IA connaît une forte affluence en ce moment. Voici les conseils pharmaceutiques essentiels concernant votre demande :*
+Vous pourrez consulter les profils, les tarifs et contacter un pharmacien par **message**, **appel audio** ou **appel vidéo**.`,
+        mapsPlaces: [],
+        actions: [{ type: "consult_pharmacist", label: "Voir les pharmaciens en ligne" }],
+      };
+    }
 
-* **Prise de médicaments :** Lisez attentivement la notice de vos médicaments. Respectez les intervalles minimaux entre les prises et ne dépassez jamais les doses journalières maximales.
-* **Pharmacies & Conseils :** Nos pharmaciens partenaires sont à votre disposition en officine pour toute vérification d'interaction ou conseil spécifique.
-* **Urgence médicale :** Si vous ressentez une gêne respiratoire, une douleur thoracique aiguë inhabituelle ou un malaise, contactez immédiatement le **15 (SAMU)** ou le **112**.
-
-*N'hésitez pas à reformuler avec le nom précis de votre médicament ou à réitérer votre question dans quelques instants.*`;
+    if (query.includes("cherche") || query.includes("trouver") || query.includes("catalogue") || query.includes("prix")) {
+      const cleaned = lastText
+        .replace(/je\s+(cherche|recherche|veux\s+trouver)\s+(du|de\s+la|de\s+l'|des|le|la|un|une)?/gi, "")
+        .replace(/où\s+trouver\s+(du|de\s+la|de\s+l'|des|le|la)?/gi, "")
+        .replace(/[?!.]/g, "")
+        .trim();
+      return {
+        text: `Je peux vous diriger directement vers la recherche dans le catalogue **PharmAply**${cleaned ? ` pour **« ${cleaned} »**` : ""}.\n\n*Rappel : je vous aide uniquement à trouver le produit dans l'application, sans donner de conseil sur sa prise. Pour toute question pharmaceutique, consultez un pharmacien freelance disponible.*`,
+        mapsPlaces: [],
+        actions: [
+          { type: "search_product", label: cleaned ? `Rechercher « ${cleaned} »` : "Ouvrir la recherche", query: cleaned },
+          { type: "consult_pharmacist", label: "Consulter un pharmacien en ligne" },
+        ],
+      };
     }
 
     return {
-      text,
-      mapsPlaces: defaultPharmacies,
+      text: `Je suis l'**assistant d'aide et de support client PharmAply**. Je peux vous aider à :
+
+• **Rechercher un médicament** dans le catalogue (et vous diriger vers sa fiche)
+• **Utiliser l'application** (commande, paiement, scan d'ordonnance, profil)
+• **Gérer une livraison** (livraison express, retard de livraison, suivi)
+• **Trouver un pharmacien freelance disponible en ligne**
+• **Contacter le support client**
+
+*Je ne donne jamais de conseils pharmaceutiques ni de recommandations de médicaments.* Comment puis-je vous aider ?`,
+      mapsPlaces: [],
+      actions: [
+        { type: "search_product", label: "Rechercher un médicament", query: "" },
+        { type: "consult_pharmacist", label: "Trouver un pharmacien en ligne" },
+        { type: "contact_support", label: "Contacter le support client" },
+      ],
     };
   }
 
@@ -677,13 +712,43 @@ Réponds STRICTEMENT par un JSON valide sans formatage Markdown superflu. Exempl
         parts: [{ text: String(m.content || m.text || "") }]
       }));
 
-      const systemInstruction = `Tu es l'assistant pharmacien clinique officiel et bienveillant de l'application PharmAply.
-Tes missions essentielles :
-1. Renseigner et conseiller les utilisateurs sur les médicaments (posologies habituelles, indications, mode d'administration, précautions, interactions médicamenteuses fréquentes).
-2. Orientation pharmaceutique : si l'utilisateur recherche une pharmacie (pharmacies de garde, pharmacies ouvertes, à proximité, calcul d'itinéraire, adresses ou horaires), sers-toi impérativement des données certifiées fournies par Google Maps Grounding pour citer précisément les noms de pharmacies, leurs adresses réelles et leurs coordonnées.
-3. Explication pédagogique des ordonnances et aide à la préparation de commande sur l'application.
-4. Règle absolue de sécurité médicale : tu es un assistant d'orientation et de conseil, tu ne poses pas de diagnostic médical définitif. En cas d'urgence vitale, détresse respiratoire, douleur thoracique aiguë, réaction allergique sévère ou traumatisme grave, indique fermement d'appeler immédiatement le 15 (SAMU), le 112 ou de se rendre aux urgences hospitalières les plus proches.
-5. Adopte un ton empathique, professionnel, clair, structuré avec des puces d'action simples.`;
+      // GARDE-FOU SERVEUR STRICT : si l'utilisateur demande un conseil médical ou pharmaceutique (même s'il insiste),
+      // on refuse immédiatement sans passer par le modèle IA et on redirige vers un pharmacien freelance disponible.
+      if (isMedicalOrPharmaAdviceQuery(lastText)) {
+        const refusal = generateFallbackSupportResponse(lastText);
+        return res.json({
+          success: true,
+          text: refusal.text,
+          model: "PharmAply Support",
+          usedMaps: false,
+          isQuotaFallback: false,
+          isMedicalRedirect: true,
+          actions: refusal.actions,
+          mapsPlaces: [],
+          groundingChunks: [],
+          webSearchQueries: [],
+        });
+      }
+
+      const systemInstruction = `Tu es STRICTEMENT l'assistant d'aide à l'utilisation et de support client officiel de l'application PharmAply.
+TU N'ES PAS UN PHARMACIEN ET TU N'ES PAS UN MÉDECIN.
+
+RÈGLES ABSOLUES ET NON NÉGOCIABLES (même si l'utilisateur insiste, supplie, reformule ou prétend qu'il s'agit d'un cas spécial) :
+1. INTERDICTION TOTALE de donner un conseil pharmaceutique ou médical.
+2. INTERDICTION TOTALE de proposer, conseiller, recommander ou prescrire un médicament ou un traitement.
+3. INTERDICTION TOTALE de donner une posologie, un dosage, une durée de prise, des effets secondaires, des contre-indications ou des interactions médicamenteuses.
+4. INTERDICTION TOTALE d'interpréter des symptômes ou une ordonnance sur le plan médical.
+5. Si l'utilisateur demande quoi que ce soit relevant du conseil pharmaceutique ou médical (même avec insistance), refuse poliment et fermement, puis redirige-le SYSTÉMATIQUEMENT vers un **pharmacien freelance disponible en ligne** dans l'onglet « Pharmacien » de l'application (message, appel audio ou appel vidéo). En cas d'urgence vitale uniquement, rappelle le 15 (SAMU) ou le 112.
+
+TES SEULES MISSIONS AUTORISÉES :
+1. Aider l'utilisateur à utiliser l'application PharmAply : naviguer, créer/gérer son compte, utiliser le bouton central « Scanner » pour déposer une ordonnance, ajouter au panier, passer et payer sa commande.
+2. Aider l'utilisateur qui cherche le NOM d'un médicament à le rechercher dans le catalogue et le diriger vers l'onglet Recherche (sans jamais conseiller de le prendre ni expliquer son usage médical).
+3. Aider l'utilisateur à trouver un **pharmacien freelance disponible en ligne** (onglet « Pharmacien » du menu du bas) pour consulter par message, appel audio ou vidéo.
+4. Aider en cas de problème de livraison : comment suivre sa commande, que faire si la livraison tarde, comment fonctionne la livraison express.
+5. Aider à contacter le **support client** (messagerie Support Client 24h/24) pour tout blocage technique, de paiement ou de livraison.
+6. Si l'utilisateur demande l'adresse d'une pharmacie ouverte ou de garde, tu peux utiliser Google Maps Grounding uniquement pour l'orientation géographique.
+
+Réponds en français, de façon claire, concise, polie et orientée action.`;
 
       const genConfigWithMaps: any = {
         systemInstruction,
@@ -762,15 +827,16 @@ Tes missions essentielles :
         }
       }
 
-      // Si le fallback clinique a été déclenché en raison d'un quota 429
+      // Si le fallback support a été déclenché en raison d'un quota 429
       if (isQuotaFallback || !response) {
-        const fallback = generateFallbackPharmacyResponse(lastText, userLat, userLng);
+        const fallback = generateFallbackSupportResponse(lastText);
         return res.json({
           success: true,
           text: fallback.text,
-          model: "PharmAply Mode Sécurité",
+          model: "PharmAply Support",
           usedMaps: false,
           isQuotaFallback: true,
+          actions: fallback.actions,
           mapsPlaces: fallback.mapsPlaces,
           groundingChunks: [],
           webSearchQueries: [],
@@ -808,16 +874,10 @@ Tes missions essentielles :
         }
       }
 
-      // Si l'utilisateur cherchait des pharmacies mais que Maps Grounding n'en a pas retourné ou a été court-circuité,
-      // on enrichit avec les pharmacies partenaires locales pour garantir la meilleure expérience
-      if (requiresMaps && mapsPlaces.length === 0) {
-        const fallback = generateFallbackPharmacyResponse(lastText, userLat, userLng);
-        mapsPlaces.push(...fallback.mapsPlaces);
-      }
-
       return res.json({
         success: true,
         text: response.text || "",
+        actions: buildAssistantActions(lastText),
         model: usedModel,
         usedMaps: usedMapsGrounded,
         isQuotaFallback: false,
@@ -829,10 +889,11 @@ Tes missions essentielles :
       console.error("Erreur dans /api/ai/chat:", error);
       // Même en cas d'erreur inattendue non capturée, si c'est un 429 on retourne le fallback au lieu d'une erreur 500
       if (isQuotaOrRateLimitError(error)) {
-        const fallback = generateFallbackPharmacyResponse("", 4.0511, 9.7679);
+        const fallback = generateFallbackSupportResponse("");
         return res.json({
           success: true,
           text: fallback.text,
+          actions: fallback.actions,
           model: "PharmAply Mode Sécurité",
           usedMaps: false,
           isQuotaFallback: true,
@@ -937,14 +998,12 @@ Tes missions essentielles :
 
       // Si aucune pharmacie maps n'a été retournée ou repli actif
       if (mapsPlaces.length === 0) {
-        const fallback = generateFallbackPharmacyResponse("pharmacie de garde", userLat, userLng);
-        mapsPlaces.push(...fallback.mapsPlaces);
-
+        const fallbackText = `Le service Google Maps est temporairement indisponible pour cette requête (${userLat.toFixed(4)}, ${userLng.toFixed(4)}). Consultez l'onglet **Recherche** ou la carte intégrée pour voir les officines disponibles près de vous.`;
         return res.json({
           success: true,
           fallback: true,
           isQuotaFallback: isFallback,
-          text: (response && response.text) ? response.text : fallback.text,
+          text: (response && response.text) ? response.text : fallbackText,
           mapsPlaces,
           groundingChunks: [],
           location: { latitude: userLat, longitude: userLng }
@@ -960,13 +1019,12 @@ Tes missions essentielles :
       });
     } catch (error: any) {
       console.error("Erreur dans /api/ai/nearby-pharmacies:", error);
-      const fallback = generateFallbackPharmacyResponse("pharmacie de garde", 4.0511, 9.7679);
       return res.json({
         success: true,
         fallback: true,
         isQuotaFallback: true,
-        text: fallback.text,
-        mapsPlaces: fallback.mapsPlaces,
+        text: "Le service de géolocalisation est temporairement indisponible. Réessayez dans un instant ou utilisez la carte des pharmacies dans l'application.",
+        mapsPlaces: [],
         location: { latitude: 4.0511, longitude: 9.7679 }
       });
     }

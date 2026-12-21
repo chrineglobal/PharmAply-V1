@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { ArrowLeft, Heart, Star, Pill, ShieldAlert, FileText, CheckCircle2, AlertCircle, ShoppingCart } from "lucide-react";
+import { ArrowLeft, Heart, Star, ShieldAlert, AlertCircle, ShoppingBag, CheckCircle2, ChevronRight, Clock, Info } from "lucide-react";
 import { useNavigate, useParams } from "react-router-dom";
 import { doc, getDoc, collection, getDocs, db, auth, query, where, addDoc, deleteDoc } from '../../lib/firebase';
 import { supabase } from '../../lib/supabase';
@@ -62,8 +62,8 @@ export function PatientProductDetails() {
             ordonnance_requise: ppData.is_prescription_required !== undefined ? !!ppData.is_prescription_required : (!!ppData.ordonnance_requise || false),
             price: ppData.price ? Number(ppData.price) : 2500,
             stock: ppData.stock !== undefined ? Number(ppData.stock) : 25,
-            imageUrl: ppData.image_url || ppData.imageUrl || ppData.image || "https://images.unsplash.com/photo-1584308666744-24d5c474f2ae?w=400&q=80",
-            image_url: ppData.image_url || ppData.imageUrl || ppData.image || "https://images.unsplash.com/photo-1584308666744-24d5c474f2ae?w=400&q=80",
+            imageUrl: ppData.image_url || ppData.imageUrl || ppData.image || "",
+            image_url: ppData.image_url || ppData.imageUrl || ppData.image || "",
             effects: ppData.effects || ppData.effets || '',
             directions: ppData.directions || ppData.mode_emploi || ''
           };
@@ -166,7 +166,11 @@ export function PatientProductDetails() {
   const handleAddToCart = () => {
      if (!product) return;
      addToCart(product, quantity);
-     toast.success(`${product.name} ajouté au panier !`);
+  };
+
+  const handleOrderNow = () => {
+     if (!product) return;
+     navigate(`/patient/checkout/${product.id}`);
   };
 
   if (loading) {
@@ -216,103 +220,111 @@ export function PatientProductDetails() {
     : `Posologie habituelle : Se conformer scrupuleusement à la prescription médicale ou à la notice officielle. Prendre avec un verre d'eau. Respecter les intervalles recommandés entre les prises. Tenir hors de portée des enfants.`;
 
   return (
-    <div className="flex-1 bg-[#F5FAFA] dark:bg-[#062625] flex flex-col h-full overflow-hidden">
-      {/* Header */}
-      <div className="px-6 pt-12 pb-4 flex items-center justify-between z-10 sticky top-0 bg-white/95 dark:bg-[#0A3D3B]/95 backdrop-blur-md border-b border-[#CFE4E3] dark:border-[#145250]">
-         <button
-            onClick={() => navigate(-1)}
-            className="w-10 h-10 flex items-center justify-center bg-[#F5FAFA] dark:bg-[#062625] rounded-full border border-[#CFE4E3] dark:border-[#145250] shadow-sm transition hover:bg-[#D7F1EA] dark:hover:bg-[#0E4A47]"
-         >
-            <ArrowLeft size={20} className="text-[#0A3D3B] dark:text-white" />
-         </button>
-         <div className="text-center">
-            <h1 className="font-bold text-[#0A3D3B] dark:text-white text-sm">Fiche Médicament</h1>
-            <p className="text-[11px] font-bold uppercase tracking-wider text-[#0E7673] dark:text-[#38B794]">
-              {rawCategory}
-            </p>
-         </div>
-         <button
-            onClick={toggleWishlist}
-            className="w-10 h-10 flex items-center justify-center bg-[#F5FAFA] dark:bg-[#062625] rounded-full border border-[#CFE4E3] dark:border-[#145250] shadow-sm transition-transform active:scale-95"
-         >
-            <Heart size={20} className={isWishlist ? "fill-red-500 text-red-500" : "text-[#5C807F] dark:text-[#9FC8C7]"} />
-         </button>
+    <div className="flex-1 bg-white dark:bg-[#062625] flex flex-col h-full overflow-hidden">
+      {/* Header clair fidèle à Figma Frame 5 */}
+      <div className="px-5 pt-10 pb-3 z-10 sticky top-0 bg-white/95 dark:bg-[#062625]/95 backdrop-blur-md flex items-center justify-between shrink-0">
+        <button
+          type="button"
+          onClick={() => navigate(-1)}
+          aria-label="Retour"
+          className="w-9 h-9 flex items-center justify-center bg-[#E7F1F1] dark:bg-[#0A3D3B] rounded-full transition hover:bg-[#D7F1EA]"
+        >
+          <ArrowLeft size={18} className="text-[#0A3D3B] dark:text-white" />
+        </button>
+        <h1 className="font-bold text-[#0A3D3B] dark:text-white text-base">Détail du produit</h1>
+        <button
+          type="button"
+          onClick={toggleWishlist}
+          aria-label="Favori"
+          className="w-9 h-9 flex items-center justify-center bg-[#E7F1F1] dark:bg-[#0A3D3B] rounded-full transition-transform active:scale-95"
+        >
+          <Heart size={18} className={isWishlist ? "fill-red-500 text-red-500" : "text-[#5C807F] dark:text-[#9FC8C7]"} />
+        </button>
       </div>
 
       {/* Main Content Area */}
       <div className="flex-1 overflow-y-auto pb-8">
-         {/* Product Visual Banner */}
-         <div className="bg-white dark:bg-[#0A3D3B] flex items-center justify-center p-8 mx-6 rounded-2xl mb-6 mt-4 relative overflow-hidden border border-[#CFE4E3] dark:border-[#145250] shadow-sm min-h-[220px]">
+         {/* Clean centered product visual */}
+         <div className="flex items-center justify-center px-6 py-6 relative min-h-[190px]">
             {product.imageUrl ? (
                <img
                   src={product.imageUrl}
                   alt={product.name}
-                  className="max-h-48 max-w-full object-contain rounded-lg"
+                  className="max-h-44 max-w-full object-contain"
                   referrerPolicy="no-referrer"
                />
             ) : (
-               <div className="p-8 flex flex-col items-center text-[#0E7673] dark:text-[#38B794]">
+               <div className="p-8 rounded-3xl bg-[#F5FAFA] dark:bg-[#0A3D3B] flex flex-col items-center text-[#0E7673] dark:text-[#38B794]">
                   {getCategoryIcon(product.category, 64)}
-                  <span className="text-xs font-semibold mt-2 text-[#5C807F] dark:text-[#9FC8C7]">{rawCategory}</span>
-               </div>
-            )}
-            <div className="absolute top-4 right-4 bg-[#F5FAFA]/95 dark:bg-[#062625]/95 backdrop-blur-md px-3 py-1 rounded-full flex items-center gap-1.5 text-xs font-bold text-[#0A3D3B] dark:text-white border border-[#CFE4E3] dark:border-[#145250] shadow-sm">
-               <Star size={13} className="text-amber-500 fill-amber-500" />
-               <span>4.9</span>
-            </div>
-            {isPrescription && (
-               <div className="absolute top-4 left-4 bg-amber-500 text-white text-[11px] font-bold px-3 py-1 rounded-full flex items-center gap-1 shadow-sm">
-                  <ShieldAlert size={12} />
-                  <span>Sur Ordonnance</span>
                </div>
             )}
          </div>
 
          {/* Product Info */}
-         <div className="px-6 space-y-6">
+         <div className="px-5 space-y-4">
             <div>
-               <div className="flex justify-between items-start mb-2">
-                  <div className="flex-1 pr-4">
-                     <h2 className="text-2xl font-bold text-[#0A3D3B] dark:text-white leading-tight">{product.name}</h2>
-                     <p className="text-sm font-bold mt-1 text-[#0E7673] dark:text-[#38B794]">{rawDci}</p>
-                     <p className="text-xs text-[#5C807F] dark:text-[#9FC8C7] font-medium mt-0.5">
-                        {product.dosage ? `${product.dosage} • ` : ''}{product.form || 'Boîte'} • {rawBrand}
-                     </p>
-                  </div>
-                  <div className="flex flex-col items-end">
-                     <span className="text-2xl font-extrabold text-[#0E7673] dark:text-[#38B794]">{formatCurrency(product.price)}</span>
-                     <span className="text-[11px] text-[#0A3D3B] dark:text-[#38B794] font-bold bg-[#D7F1EA] dark:bg-[#0E4A47] px-2.5 py-0.5 rounded-full mt-1 border border-[#CFE4E3] dark:border-[#145250]">
-                        En stock
-                     </span>
-                  </div>
-               </div>
+               <h2 className="text-xl font-bold text-[#0A3D3B] dark:text-white leading-tight">{product.name}</h2>
+               <p className="text-xs text-[#5C807F] dark:text-[#9FC8C7] mt-0.5">
+                  {product.dosage ? `${product.dosage} · ` : ''}{product.form || 'Boîte'} · {rawBrand}
+               </p>
 
-               <div className="flex items-center flex-wrap gap-2 mt-3 text-xs">
-                  <div className={`px-3 py-1 rounded-full font-bold flex items-center gap-1.5 ${
+               <div className="flex items-center justify-between mt-3">
+                  <span className="text-2xl font-extrabold text-[#0A3D3B] dark:text-white tabular-nums">
+                    {formatCurrency(product.price)}
+                  </span>
+                  <span className={`px-3 py-1 rounded-full text-[11px] font-bold ${
                      isPrescription 
-                       ? "bg-amber-100 text-amber-800 dark:bg-amber-950/50 dark:text-amber-300 border border-amber-200 dark:border-amber-900" 
-                       : "bg-[#D7F1EA] text-[#0A3D3B] dark:bg-[#0E4A47] dark:text-[#D7F1EA] border border-[#CFE4E3] dark:border-[#145250]"
+                       ? "bg-amber-100 text-amber-800 dark:bg-amber-950/50 dark:text-amber-300" 
+                       : "bg-[#D7F1EA] text-[#0E7673] dark:bg-[#0E4A47] dark:text-[#38B794]"
                   }`}>
-                     <FileText size={12} />
-                     <span>{isPrescription ? "Ordonnance requise" : "Vente libre (Sans ordonnance)"}</span>
-                  </div>
-                  <div className="bg-[#E7F1F1] dark:bg-[#0A3D3B] text-[#0A3D3B] dark:text-[#D7F1EA] border border-[#CFE4E3] dark:border-[#145250] px-3 py-1 rounded-full font-semibold flex items-center gap-1">
-                     <Pill size={12} className="text-[#0E7673] dark:text-[#38B794]" />
-                     <span>{rawCategory}</span>
-                  </div>
+                     {isPrescription ? "Sur ordonnance" : "Sans ordonnance"}
+                  </span>
                </div>
             </div>
 
-            {/* Prescription Warning Box */}
+            {/* Availability strip matching Figma */}
+            <div className="bg-[#E7F1F1] dark:bg-[#0A3D3B] rounded-xl px-3.5 py-2.5 flex items-center justify-between text-xs">
+               <span className="flex items-center gap-1.5 font-semibold text-[#0A3D3B] dark:text-white">
+                  <CheckCircle2 size={15} className="text-[#0E7673] dark:text-[#38B794]" />
+                  Disponible en officine
+               </span>
+               <span className="flex items-center gap-1 text-[#5C807F] dark:text-[#9FC8C7] font-medium">
+                  <Clock size={13} /> Retrait / Livraison
+               </span>
+            </div>
+
+            {/* À savoir */}
+            <div className="space-y-1.5">
+               <h3 className="text-sm font-bold text-[#0A3D3B] dark:text-white">À savoir</h3>
+               <p className="text-xs text-[#5C807F] dark:text-[#D7F1EA] leading-relaxed">
+                  {medicalDetails}
+               </p>
+            </div>
+
+            {/* Amber dosing tip box matching Figma Frame 5 */}
+            <div className="bg-[#FDF3D7] dark:bg-amber-950/30 border border-[#F5E0A3] dark:border-amber-900/50 rounded-2xl p-3.5 flex gap-2.5 items-start">
+               <Info size={16} className="text-amber-700 dark:text-amber-400 shrink-0 mt-0.5" />
+               <p className="text-xs text-amber-900 dark:text-amber-200 leading-relaxed">
+                  {medicalDirections}
+               </p>
+            </div>
+
+            {/* Demander conseil à un pharmacien */}
+            <button
+              type="button"
+              onClick={() => navigate('/patient/consult')}
+              className="inline-flex items-center gap-1 text-xs font-bold text-[#0E7673] dark:text-[#38B794] hover:underline"
+            >
+              <span>Demander conseil à un pharmacien en ligne</span>
+              <ChevronRight size={14} />
+            </button>
+
             {isPrescription && (
-               <div className="bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-900/60 rounded-xl p-4 flex gap-3 shadow-sm">
-                  <ShieldAlert className="text-amber-600 shrink-0 mt-0.5" size={22} />
-                  <div>
-                     <h4 className="text-amber-900 dark:text-amber-300 font-bold text-sm">Prescription Médicale Obligatoire</h4>
-                     <p className="text-amber-800/90 dark:text-amber-400 text-xs mt-1 font-medium leading-relaxed">
-                        Pour valider la commande de ce médicament, vous devrez téléverser une ordonnance médicale valide émise par un médecin qualifié.
-                     </p>
-                  </div>
+               <div className="bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-900/60 rounded-xl p-3.5 flex gap-2.5">
+                  <ShieldAlert className="text-amber-600 shrink-0 mt-0.5" size={18} />
+                  <p className="text-xs text-amber-900 dark:text-amber-300 leading-relaxed">
+                     <strong>Ordonnance obligatoire :</strong> vous devrez joindre une prescription valide lors de la commande.
+                  </p>
                </div>
             )}
 
@@ -378,7 +390,7 @@ export function PatientProductDetails() {
                          <div className="bg-white dark:bg-[#0A3D3B] rounded-xl p-4 border border-[#CFE4E3] dark:border-[#145250] space-y-3">
                             <div className="flex items-center gap-3">
                                <div className="w-9 h-9 rounded-full bg-[#D7F1EA] dark:bg-[#0E4A47] text-[#0E7673] dark:text-[#38B794] flex items-center justify-center shrink-0">
-                                  <FileText size={18} />
+                                  <Info size={18} />
                                </div>
                                <div>
                                   <p className="font-bold text-[#0A3D3B] dark:text-white text-xs">Conseils d'utilisation & Posologie</p>
@@ -422,29 +434,41 @@ export function PatientProductDetails() {
          </div>
       </div>
 
-      {/* Fixed Sticky Action Bar at Bottom */}
-      <div className="bg-white dark:bg-[#0A3D3B] border-t border-[#CFE4E3] dark:border-[#145250] p-4 px-6 flex items-center gap-3 z-30 shrink-0 shadow-lg">
-         <div className="flex items-center bg-[#F5FAFA] dark:bg-[#062625] rounded-full px-3 py-1.5 border border-[#CFE4E3] dark:border-[#145250]">
+      {/* Barre d'action fidèle à Figma Frame 5 : stepper – 1 + | Ajouter · Prix */}
+      <div className="bg-white dark:bg-[#0A3D3B] border-t border-[#E7F1F1] dark:border-[#145250] p-4 px-5 flex items-center gap-2.5 z-30 shrink-0 shadow-[0_-4px_20px_rgba(10,61,59,0.06)]">
+         <div className="flex items-center bg-[#EEF6F5] dark:bg-[#062625] rounded-full px-1.5 py-1 border border-[#CFE4E3] dark:border-[#145250] shrink-0">
             <button
+               type="button"
                onClick={decrementQty}
-               className="font-bold text-lg px-2 active:scale-90 transition-transform text-[#0E7673] dark:text-[#38B794]"
+               aria-label="Diminuer la quantité"
+               className="font-bold text-lg w-8 h-8 flex items-center justify-center active:scale-90 transition-transform text-[#0E7673] dark:text-[#38B794]"
             >
-               -
+               −
             </button>
-            <span className="font-bold text-[#0A3D3B] dark:text-white mx-3 text-base">{quantity}</span>
+            <span className="font-bold text-[#0A3D3B] dark:text-white mx-1.5 text-sm tabular-nums min-w-[18px] text-center">{quantity}</span>
             <button
+               type="button"
                onClick={incrementQty}
-               className="font-bold text-lg px-2 active:scale-90 transition-transform text-[#0E7673] dark:text-[#38B794]"
+               aria-label="Augmenter la quantité"
+               className="font-bold text-lg w-8 h-8 flex items-center justify-center active:scale-90 transition-transform text-[#0E7673] dark:text-[#38B794]"
             >
                +
             </button>
          </div>
-         <button 
-           className="flex-1 bg-[#0E7673] hover:bg-[#0A5A58] text-white rounded-full font-bold py-3.5 transition shadow-sm flex items-center justify-center gap-2 text-sm active:scale-[0.98]"
+         <button
+           type="button"
            onClick={handleAddToCart}
+           className="flex-1 min-h-[48px] bg-[#0E7673] hover:bg-[#0A5A58] text-white rounded-full font-bold py-3 px-4 transition shadow-sm flex items-center justify-center text-sm active:scale-[0.98] tabular-nums"
          >
-            <ShoppingCart size={18} />
-            <span>Ajouter au panier</span>
+            Ajouter · {formatCurrency(product.price * quantity)}
+         </button>
+         <button 
+           type="button"
+           aria-label="Commander maintenant"
+           className="w-12 h-12 shrink-0 bg-[#E7F1F1] dark:bg-[#062625] hover:bg-[#D7F1EA] text-[#0E7673] dark:text-[#38B794] border border-[#CFE4E3] dark:border-[#145250] rounded-full flex items-center justify-center transition active:scale-95"
+           onClick={handleOrderNow}
+         >
+            <ShoppingBag size={18} />
          </button>
       </div>
     </div>

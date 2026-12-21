@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
-import { Sparkles, Bot, MessageSquare } from 'lucide-react';
+import { useLocation } from 'react-router-dom';
+import { HelpCircle } from 'lucide-react';
 import { AiPharmacistModal } from './AiPharmacistModal';
 
 interface FloatingAiAssistantProps {
@@ -9,6 +10,11 @@ interface FloatingAiAssistantProps {
 export function FloatingAiAssistant({ className = '' }: FloatingAiAssistantProps) {
   const [isOpen, setIsOpen] = useState(false);
   const [initialQuery, setInitialQuery] = useState<string | undefined>(undefined);
+  const location = useLocation();
+  const hideFab =
+    location.pathname.startsWith('/patient/consult') ||
+    location.pathname.startsWith('/freelance') ||
+    location.pathname.includes('/messages');
 
   React.useEffect(() => {
     const handleGlobalOpen = (e: any) => {
@@ -34,27 +40,24 @@ export function FloatingAiAssistant({ className = '' }: FloatingAiAssistantProps
   return (
     <>
       {/* Floating Action Button */}
+      {!hideFab && (
       <div 
         className={`fixed bottom-20 right-4 sm:bottom-6 sm:right-6 z-40 flex items-center gap-2 group ${className}`}
       >
         {/* Tooltip / Label visible on desktop hover */}
         <div className="hidden sm:flex items-center px-3.5 py-1.5 rounded-full bg-[#0A3D3B] dark:bg-white text-white dark:text-[#0A3D3B] text-xs font-bold shadow-lg opacity-0 group-hover:opacity-100 transition-all duration-200 pointer-events-none translate-x-1 group-hover:translate-x-0">
-          <span>Conseil Pharmacien IA</span>
-          <span className="ml-1.5 text-[10px] text-[#38B794] dark:text-[#0E7673] font-bold">• Maps</span>
+          <span>Aide & Support IA</span>
         </div>
 
         <button
           onClick={() => handleOpen()}
-          aria-label="Ouvrir l'assistant pharmacien IA"
+          aria-label="Ouvrir l'aide et le support client PharmAply"
           className="relative w-14 h-14 rounded-full bg-[#0E7673] hover:bg-[#0A5A58] text-white shadow-xl hover:scale-105 active:scale-95 transition-all duration-200 flex items-center justify-center border-2 border-white/80 dark:border-[#38B794]/60 focus:outline-none focus:ring-4 focus:ring-[#38B794]/40"
         >
-          {/* Icon */}
-          <div className="relative">
-            <Sparkles className="w-6 h-6 text-white" />
-            <span className="absolute -top-1 -right-1 w-3 h-3 bg-[#38B794] rounded-full border-2 border-[#0E7673]" />
-          </div>
+          <HelpCircle className="w-6 h-6 text-white" />
         </button>
       </div>
+      )}
 
       {/* Modal Assistant */}
       <AiPharmacistModal

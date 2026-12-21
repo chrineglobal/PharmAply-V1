@@ -1,44 +1,68 @@
-import React, { useState, useEffect } from 'react';
-import { ArrowLeft } from 'lucide-react';
-import { useNavigate } from 'react-router-dom';
-import { sendPasswordResetEmail, updatePassword, auth, supabase } from '../../lib/firebase';
-import toast from 'react-hot-toast';
+import React, { useState, useEffect } from "react";
+import {
+  ArrowLeft,
+  Clock,
+  Eye,
+  EyeOff,
+  Lock,
+  Mail,
+  MailCheck,
+} from "lucide-react";
+import { useNavigate } from "react-router-dom";
+import { sendPasswordResetEmail, updatePassword, auth, supabase } from "../../lib/firebase";
+import toast from "react-hot-toast";
 import { useTranslation } from "react-i18next";
-import { PharmAplyLogo } from '../../components/common/PharmAplyLogo';
 
 export function ForgetPassword() {
-    const { t } = useTranslation();
+  const { t } = useTranslation();
   const navigate = useNavigate();
-  const [email, setEmail] = useState('');
-  const [newPassword, setNewPassword] = useState('');
+  const [email, setEmail] = useState("");
+  const [newPassword, setNewPassword] = useState("");
+  const [confirmPassword, setConfirmPassword] = useState("");
+  const [showNewPwd, setShowNewPwd] = useState(false);
+  const [showConfirmPwd, setShowConfirmPwd] = useState(false);
   const [loading, setLoading] = useState(false);
   const [isSent, setIsSent] = useState(false);
   const [isRecovery, setIsRecovery] = useState(false);
+  const [countdown, setCountdown] = useState(45);
 
   useEffect(() => {
-    if (window.location.hash.includes('type=recovery')) {
+    if (window.location.hash.includes("type=recovery")) {
       setIsRecovery(true);
     }
-    
-    const { data: { subscription } } = supabase.auth.onAuthStateChange((event) => {
-      if (event === 'PASSWORD_RECOVERY') {
+
+    const {
+      data: { subscription },
+    } = supabase.auth.onAuthStateChange((event) => {
+      if (event === "PASSWORD_RECOVERY") {
         setIsRecovery(true);
       }
     });
-    return () => { subscription.unsubscribe(); };
+    return () => {
+      subscription.unsubscribe();
+    };
   }, []);
 
-  const handleReset = async (e: React.FormEvent) => {
-    e.preventDefault();
+  useEffect(() => {
+    if (!isSent || countdown <= 0) return;
+    const timer = setInterval(() => {
+      setCountdown((prev) => (prev > 0 ? prev - 1 : 0));
+    }, 1000);
+    return () => clearInterval(timer);
+  }, [isSent, countdown]);
+
+  const handleReset = async (e?: React.FormEvent) => {
+    if (e) e.preventDefault();
     if (!email) return;
 
     setLoading(true);
     try {
       await sendPasswordResetEmail(auth, email);
-      toast.success('Password reset email sent!');
+      toast.success("E-mail de vérification envoyé !");
       setIsSent(true);
+      setCountdown(45);
     } catch (error: any) {
-      toast.error(error.message || 'Failed to send reset email.');
+      toast.error(error.message || "Impossible d'envoyer l'e-mail de réinitialisation.");
       console.error(error);
     } finally {
       setLoading(false);
@@ -48,95 +72,225 @@ export function ForgetPassword() {
   const handleUpdatePassword = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!newPassword || newPassword.length < 6) {
-      toast.error('Password must be at least 6 characters.');
+      toast.error("Le mot de passe doit contenir au moins 6 caractères.");
       return;
     }
-    
+    if (newPassword !== confirmPassword) {
+      toast.error("Les mots de passe ne correspondent pas.");
+      return;
+    }
+
     setLoading(true);
     try {
       await updatePassword(auth, newPassword);
-      toast.success('Password updated successfully!');
-      navigate('/');
+      toast.success("Mot de passe mis à jour avec succès !");
+      navigate("/");
     } catch (error: any) {
-      toast.error(error.message || 'Failed to update password.');
+      toast.error(error.message || "Impossible de mettre à jour le mot de passe.");
       console.error(error);
     } finally {
       setLoading(false);
     }
   };
 
+  const formattedTime = `00 : ${String(countdown).padStart(2, "0")}`;
+
   return (
-    <div className="flex-1 bg-[#E7F1F1] dark:bg-[#062625] flex flex-col h-full scrollbar-hide">
-      <div className="bg-[#0E7673] px-6 pt-12 pb-5 shadow-sm z-10 flex items-center justify-between text-white">
-         <button onClick={() => navigate(-1)} className="p-2 -ml-2 text-white hover:bg-white/15 rounded-full transition">
-            <ArrowLeft size={24} />
-         </button>
-         <PharmAplyLogo variant="horizontal" tone="white" size="sm" />
-         <div className="w-8"></div>
+    <div className="flex-1 bg-white dark:bg-[#062625] flex flex-col h-full overflow-y-auto">
+      {/* Clean Figma top back header */}
+      <div className="px-5 pt-10 pb-2 flex items-center justify-between shrink-0">
+        <button
+          type="button"
+          onClick={() => (isSent && !isRecovery ? setIsSent(false) : navigate(-1))}
+          aria-label="Retour"
+          className="p-2 -ml-2 text-[#0A3D3B] dark:text-white hover:bg-[#E7F1F1] dark:hover:bg-[#0A3D3B] rounded-full transition"
+        >
+          <ArrowLeft size={22} />
+        </button>
+        {isSent && !isRecovery && (
+          <span className="text-sm font-bold text-[#0A3D3B] dark:text-white">
+            Vérification par e-mail
+          </span>
+        )}
+        <div className="w-9" />
       </div>
-      
-      <div className="p-6 flex-1 flex flex-col items-center justify-center">
-         <div className="w-full max-w-sm bg-white dark:bg-[#0A3D3B] border border-[#CFE4E3] dark:border-[#145250] rounded-3xl p-6 sm:p-8 shadow-sm">
-            <h1 className="text-2xl font-bold text-[#0A3D3B] dark:text-white text-center mb-2">
-               {isRecovery ? 'Set New Password' : t('forget_your_password', 'Forget Your Password')}
+
+      <div className="px-6 pt-4 pb-10 flex-1 flex flex-col max-w-md w-full mx-auto">
+        {isRecovery ? (
+          /* New Password Screen (Figma Screenshot 1 frame 7) */
+          <div className="flex flex-col flex-1">
+            <h1 className="text-[28px] font-bold text-[#0E7673] dark:text-[#E7F1F1] leading-tight mb-2">
+              Nouveau
+              <br />
+              mot de passe
             </h1>
-            <p className="text-[#0E7673] dark:text-[#CFE4E3] text-center text-sm mb-8 leading-relaxed">
-              {isRecovery 
-                ? "Enter your new password below."
-                : isSent 
-                  ? "Check your email inbox for instructions to reset your password." 
-                  : "Please write your email to receive a confirmation link to set a new password."}
+            <p className="text-xs text-[#5C807F] dark:text-[#9FC8C7] mb-8 leading-relaxed">
+              Choisissez un nouveau mot de passe sécurisé dont vous vous souviendrez.
             </p>
 
-            {isRecovery ? (
-               <form onSubmit={handleUpdatePassword} className="w-full">
+            <form onSubmit={handleUpdatePassword} className="space-y-4">
+              <div>
+                <label className="block text-[11px] font-bold text-[#5C807F] dark:text-[#9FC8C7] mb-1.5 ml-1">
+                  Nouveau mot de passe
+                </label>
+                <div className="relative">
+                  <Lock
+                    size={16}
+                    className="absolute left-4 top-1/2 -translate-y-1/2 text-[#0A3D3B]/60 dark:text-[#9FC8C7]"
+                  />
                   <input
-                    type="password"
+                    type={showNewPwd ? "text" : "password"}
                     value={newPassword}
                     onChange={(e) => setNewPassword(e.target.value)}
-                    placeholder="New password (min 6 characters)"
+                    placeholder="Minimum 6 caractères"
                     required
                     minLength={6}
-                    className="w-full p-4 border border-[#CFE4E3] dark:border-[#145250] rounded-2xl mb-6 bg-[#F5FAFA] dark:bg-[#062625] text-[#0A3D3B] dark:text-white placeholder:text-[#6EADAB] focus:outline-none focus:ring-2 focus:ring-[#0E7673]"
+                    className="w-full pl-11 pr-11 py-3.5 rounded-2xl bg-[#F1F4F4] dark:bg-[#0A3D3B] text-[#0A3D3B] dark:text-white text-sm placeholder:text-[#6EADAB] border border-transparent focus:border-[#0E7673] focus:bg-white dark:focus:bg-[#0E4A47] outline-none transition"
                   />
-                  
-                  <button 
-                    type="submit" 
-                    disabled={loading || !newPassword}
-                    className="w-full bg-[#0E7673] hover:bg-[#0A5A58] text-white rounded-full py-4 font-bold text-base transition disabled:opacity-50 shadow-sm"
+                  <button
+                    type="button"
+                    onClick={() => setShowNewPwd((v) => !v)}
+                    className="absolute right-3.5 top-1/2 -translate-y-1/2 text-[#0E7673] dark:text-[#38B794] p-1"
                   >
-                    {loading ? 'Updating...' : 'Update Password'}
+                    {showNewPwd ? <Eye size={16} /> : <EyeOff size={16} />}
                   </button>
-               </form>
-            ) : !isSent ? (
-               <form onSubmit={handleReset} className="w-full">
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-[11px] font-bold text-[#5C807F] dark:text-[#9FC8C7] mb-1.5 ml-1">
+                  Confirmer le mot de passe
+                </label>
+                <div className="relative">
+                  <Lock
+                    size={16}
+                    className="absolute left-4 top-1/2 -translate-y-1/2 text-[#0A3D3B]/60 dark:text-[#9FC8C7]"
+                  />
+                  <input
+                    type={showConfirmPwd ? "text" : "password"}
+                    value={confirmPassword}
+                    onChange={(e) => setConfirmPassword(e.target.value)}
+                    placeholder="Répétez le mot de passe"
+                    required
+                    minLength={6}
+                    className="w-full pl-11 pr-11 py-3.5 rounded-2xl bg-[#F1F4F4] dark:bg-[#0A3D3B] text-[#0A3D3B] dark:text-white text-sm placeholder:text-[#6EADAB] border border-transparent focus:border-[#0E7673] focus:bg-white dark:focus:bg-[#0E4A47] outline-none transition"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowConfirmPwd((v) => !v)}
+                    className="absolute right-3.5 top-1/2 -translate-y-1/2 text-[#0E7673] dark:text-[#38B794] p-1"
+                  >
+                    {showConfirmPwd ? <Eye size={16} /> : <EyeOff size={16} />}
+                  </button>
+                </div>
+              </div>
+
+              <button
+                type="submit"
+                disabled={loading || !newPassword || !confirmPassword}
+                className="w-full mt-4 bg-[#0E7673] hover:bg-[#0A5A58] text-white rounded-full py-3.5 font-bold text-sm transition disabled:opacity-50 shadow-sm active:scale-[0.98]"
+              >
+                {loading ? "Mise à jour..." : "Réinitialiser le mot de passe"}
+              </button>
+            </form>
+          </div>
+        ) : !isSent ? (
+          /* Request Email Verification Screen (Figma Screenshot 1 frame 5 — email only) */
+          <div className="flex flex-col flex-1">
+            <h1 className="text-[28px] font-bold text-[#0E7673] dark:text-[#E7F1F1] leading-tight mb-2">
+              {t("forget_your_password", "Mot de passe\noublié")}
+            </h1>
+            <p className="text-xs text-[#5C807F] dark:text-[#9FC8C7] mb-8 leading-relaxed">
+              Saisissez votre adresse e-mail pour recevoir un lien sécurisé de réinitialisation.
+            </p>
+
+            <form onSubmit={handleReset} className="space-y-5">
+              <div>
+                <label className="block text-[11px] font-bold text-[#5C807F] dark:text-[#9FC8C7] mb-1.5 ml-1">
+                  Adresse e-mail
+                </label>
+                <div className="relative">
+                  <Mail
+                    size={16}
+                    className="absolute left-4 top-1/2 -translate-y-1/2 text-[#0A3D3B]/60 dark:text-[#9FC8C7]"
+                  />
                   <input
                     type="email"
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
-                    placeholder={t('enter_your_email', 'Enter your email')}
+                    placeholder={t("enter_your_email", "nom@exemple.com")}
                     required
-                    className="w-full p-4 border border-[#CFE4E3] dark:border-[#145250] rounded-2xl mb-6 bg-[#F5FAFA] dark:bg-[#062625] text-[#0A3D3B] dark:text-white placeholder:text-[#6EADAB] focus:outline-none focus:ring-2 focus:ring-[#0E7673]"
+                    className="w-full pl-11 pr-4 py-3.5 rounded-2xl bg-[#F1F4F4] dark:bg-[#0A3D3B] text-[#0A3D3B] dark:text-white text-sm placeholder:text-[#6EADAB] border border-transparent focus:border-[#0E7673] focus:bg-white dark:focus:bg-[#0E4A47] outline-none transition"
                   />
-                  
-                  <button 
-                    type="submit" 
-                    disabled={loading || !email}
-                    className="w-full bg-[#0E7673] hover:bg-[#0A5A58] text-white rounded-full py-4 font-bold text-base transition disabled:opacity-50 shadow-sm"
-                  >
-                    {loading ? 'Sending...' : 'Send Link'}
-                  </button>
-               </form>
-            ) : (
-               <div className="flex flex-col items-center gap-4">
-                  <button onClick={() => navigate('/')} className="w-full bg-[#0E7673] hover:bg-[#0A5A58] text-white rounded-full py-4 font-bold text-base transition shadow-sm">
-                     {t('return_to_login', 'Return to Login')} </button>
-                  <p className="text-sm text-[#0A3D3B] dark:text-[#CFE4E3]">
-                      {t('didn_t_get_the_email', 'Didn\'t get the email?')} <button onClick={handleReset} className="text-[#0E7673] dark:text-[#38B794] font-bold hover:underline"> {t('resend_it', 'Resend it.')} </button>
-                  </p>
-               </div>
-            )}
-         </div>
+                </div>
+              </div>
+
+              <button
+                type="submit"
+                disabled={loading || !email}
+                className="w-full bg-[#0E7673] hover:bg-[#0A5A58] text-white rounded-full py-3.5 font-bold text-sm transition disabled:opacity-50 shadow-sm active:scale-[0.98]"
+              >
+                {loading ? "Envoi en cours..." : "Envoyer le lien par e-mail"}
+              </button>
+            </form>
+
+            <div className="mt-8 text-center">
+              <button
+                type="button"
+                onClick={() => navigate("/")}
+                className="text-xs font-bold text-[#0E7673] dark:text-[#38B794] hover:underline"
+              >
+                Retour à la connexion
+              </button>
+            </div>
+          </div>
+        ) : (
+          /* Email Verification Sent Screen (Figma Screenshot 1 frame 6 + Screenshot 2 — email only) */
+          <div className="flex flex-col items-center text-center flex-1 pt-6">
+            <div className="w-28 h-28 rounded-full bg-[#D7F1EA] dark:bg-[#0E4A47] flex items-center justify-center mb-6">
+              <div className="w-16 h-16 rounded-2xl bg-[#0E7673]/12 dark:bg-[#38B794]/15 flex items-center justify-center text-[#0E7673] dark:text-[#38B794]">
+                <MailCheck size={38} strokeWidth={1.8} />
+              </div>
+            </div>
+
+            <h1 className="text-xl font-bold text-[#0A3D3B] dark:text-white mb-2">
+              Vérifiez votre e-mail
+            </h1>
+            <p className="text-xs text-[#5C807F] dark:text-[#9FC8C7] max-w-[280px] leading-relaxed mb-6">
+              Un lien de réinitialisation sécurisé a été envoyé à{" "}
+              <span className="font-bold text-[#0A3D3B] dark:text-white">{email}</span>.
+              Ouvrez votre boîte de réception (et vos spams) pour continuer.
+            </p>
+
+            {/* Countdown Timer matching Figma Email Verification screen */}
+            <div className="inline-flex items-center gap-2 text-sm font-bold text-[#0A3D3B] dark:text-white tabular-nums mb-5 px-4 py-2 rounded-full bg-[#F5FAFA] dark:bg-[#0A3D3B] border border-[#E7F1F1] dark:border-[#145250]">
+              <Clock size={15} className="text-[#0E7673] dark:text-[#38B794]" />
+              <span>{formattedTime}</span>
+            </div>
+
+            <div className="text-xs text-[#5C807F] dark:text-[#9FC8C7] mb-8">
+              <p className="mb-1">Vous n'avez rien reçu ?</p>
+              <button
+                type="button"
+                disabled={countdown > 0 || loading}
+                onClick={() => handleReset()}
+                className="font-bold text-[#0E7673] dark:text-[#38B794] disabled:opacity-40 hover:underline transition"
+              >
+                {loading ? "Renvoi..." : "Renvoyer l'e-mail"}
+              </button>
+            </div>
+
+            <div className="w-full space-y-3 mt-auto">
+              <button
+                type="button"
+                onClick={() => navigate("/")}
+                className="w-full bg-[#0E7673] hover:bg-[#0A5A58] text-white rounded-full py-3.5 font-bold text-sm transition shadow-sm active:scale-[0.98]"
+              >
+                {t("return_to_login", "Retour à la connexion")}
+              </button>
+            </div>
+          </div>
+        )}
       </div>
     </div>
   );

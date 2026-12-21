@@ -1,14 +1,18 @@
 import React, { useState, useEffect } from "react";
-import { ArrowLeft, SlidersHorizontal, Pill, Clock, X, Navigation, MapPin, Sparkles } from "lucide-react";
+import { ArrowLeft, ArrowRight, Pill, Clock, X, MapPin, Plus, Search, ShoppingCart, Sparkles } from "lucide-react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { collection, query, getDocs, limit, where, addDoc, deleteDoc, doc } from '../../lib/firebase';
 import { db } from '../../lib/firebase';
 import { useTranslation } from "react-i18next";
 import { useAuth } from "../../components/AuthProvider";
+import { useCart } from "../../components/CartProvider";
 import toast from 'react-hot-toast';
 import { ProductCard } from '../../components/ProductCard';
 import { getCategoryIcon } from '../../lib/icons';
 import { StepMedicationSearchModal } from '../../components/patient/StepMedicationSearchModal';
+import { ThreeStepBar } from '../../components/patient/ThreeStepBar';
+import { formatCurrency } from '../../lib/utils';
+import searchMeds3d from '../../assets/images/search_meds_3d_1797869969670.jpg';
 
 // Formule Haversine pour calculer la distance géographique en km
 function calculateDistanceKm(lat1: number, lon1: number, lat2: number, lon2: number): number {
@@ -31,6 +35,7 @@ export function PatientSearch() {
   const [searchParams] = useSearchParams();
   const { t } = useTranslation();
   const { user } = useAuth();
+  const { cartCount, cartTotal, addToCart } = useCart();
   const initialQuery = searchParams.get("q") || "";
   const [searchQuery, setSearchQuery] = useState(initialQuery);
   const [isStepModalOpen, setIsStepModalOpen] = useState(false);
@@ -254,14 +259,43 @@ export function PatientSearch() {
   );
 
   return (
-    <div className="flex-1 bg-[#F5FAFA] dark:bg-[#062625] flex flex-col h-full overflow-hidden">
-      {/* Header */}
-      <div className="bg-white dark:bg-[#0A3D3B] px-6 pt-12 pb-4 shadow-sm z-10 border-b border-[#CFE4E3] dark:border-[#145250]">
-        <div className="flex items-center gap-4 mb-3">
-          <button onClick={() => navigate(-1)} className="p-2 hover:bg-[#E7F1F1] dark:hover:bg-[#0E4A47] rounded-full transition-colors">
-            <ArrowLeft size={24} className="text-[#0A3D3B] dark:text-white" />
+    <div className="flex-1 bg-[#F5FAFA] dark:bg-[#062625] flex flex-col h-full overflow-hidden relative">
+      {/* Header clair fidèle à Figma Frames 2 & 4 */}
+      <div className="bg-white dark:bg-[#0A3D3B] px-4 sm:px-5 pt-10 pb-3.5 shadow-sm z-10 border-b border-[#E7F1F1] dark:border-[#145250] space-y-3 shrink-0">
+        <div className="flex items-center justify-between gap-2">
+          <button
+            type="button"
+            onClick={() => navigate(-1)}
+            aria-label="Retour"
+            className="w-9 h-9 shrink-0 flex items-center justify-center bg-[#E7F1F1] dark:bg-[#062625] hover:bg-[#D7F1EA] dark:hover:bg-[#0E4A47] rounded-full transition-colors"
+          >
+            <ArrowLeft size={18} className="text-[#0A3D3B] dark:text-white" />
           </button>
-          <form className="flex-1 relative" onSubmit={handleSearchSubmit}>
+          <h1 className="text-base font-bold text-[#0A3D3B] dark:text-white truncate">
+            Tous les médicaments
+          </h1>
+          <button
+            type="button"
+            onClick={() => navigate('/patient/cart')}
+            aria-label="Panier"
+            className="relative w-9 h-9 shrink-0 flex items-center justify-center bg-[#E7F1F1] dark:bg-[#062625] hover:bg-[#D7F1EA] text-[#0A3D3B] dark:text-white rounded-full transition"
+          >
+            <ShoppingCart size={17} />
+            {cartCount > 0 && (
+              <span className="absolute -top-1 -right-1 min-w-[17px] h-[17px] px-1 rounded-full bg-red-500 text-white text-[10px] font-extrabold flex items-center justify-center border-2 border-white dark:border-[#0A3D3B] tabular-nums">
+                {cartCount}
+              </span>
+            )}
+          </button>
+        </div>
+
+        <div className="flex items-center gap-2">
+          <form className="flex-1 relative flex items-center" onSubmit={handleSearchSubmit}>
+            <img
+              src={searchMeds3d}
+              alt=""
+              className="w-9 h-9 rounded-full object-cover absolute left-1.5 pointer-events-none z-10 shadow-sm"
+            />
             <input
               type="search"
               enterKeyHint="search"
@@ -269,9 +303,8 @@ export function PatientSearch() {
               autoCapitalize="none"
               autoCorrect="off"
               spellCheck="false"
-              autoFocus
-              placeholder={t('search_products_desc', 'Rechercher un médicament, DCI, catégorie...')}
-              className="w-full min-h-[54px] sm:min-h-[58px] bg-[#F5FAFA] dark:bg-[#062625] border border-[#CFE4E3] dark:border-[#145250] py-4 px-5 rounded-full text-[15px] sm:text-base focus:outline-none focus:ring-2 focus:ring-[#0E7673]/30 dark:focus:ring-[#38B794]/30 text-[#0A3D3B] dark:text-white placeholder-[#5C807F] dark:placeholder-[#9FC8C7]"
+              placeholder={t('search_products_desc', 'Que cherchez vous ?')}
+              className="w-full min-h-[48px] bg-[#EEF6F5] dark:bg-[#062625] border border-[#CFE4E3] dark:border-[#145250] py-2.5 pl-12 pr-10 rounded-full text-sm focus:outline-none focus:ring-2 focus:ring-[#0E7673]/25 dark:focus:ring-[#38B794]/30 text-[#0A3D3B] dark:text-white placeholder-[#5C807F] dark:placeholder-[#9FC8C7]"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               onKeyDown={(e) => {
@@ -281,63 +314,69 @@ export function PatientSearch() {
                 }
               }}
             />
+            {searchQuery ? (
+              <button
+                type="button"
+                onClick={() => setSearchQuery('')}
+                aria-label="Effacer"
+                className="absolute right-3 text-[#5C807F] hover:text-[#0E7673] p-1"
+              >
+                <X size={16} />
+              </button>
+            ) : (
+              <Search size={17} className="absolute right-3.5 text-[#0A3D3B] dark:text-[#38B794] pointer-events-none" />
+            )}
           </form>
           <button 
             type="button"
             onClick={() => {
               window.dispatchEvent(new CustomEvent('open-ai-pharmacist', {
-                detail: { query: searchQuery ? `Conseils et disponibilité pour : ${searchQuery}` : undefined }
+                detail: { query: searchQuery ? `Je cherche ${searchQuery} dans l'application` : undefined }
               }));
             }}
-            title="Assistant Pharmacien IA"
-            className="p-3.5 bg-[#0E7673] hover:bg-[#0A5A58] text-white rounded-full shadow-sm active:scale-95 transition"
+            title="Aide & Support IA"
+            aria-label="Aide & Support IA"
+            className="w-11 h-11 shrink-0 flex items-center justify-center bg-[#0E7673] hover:bg-[#0A5A58] text-white rounded-full shadow-sm active:scale-95 transition"
           >
-            <Sparkles size={20} className="animate-pulse" />
+            <Sparkles size={17} />
           </button>
         </div>
 
-        {/* Indicateur de localisation discrète */}
-        <div className="flex items-center gap-1.5 text-xs text-[#5C807F] dark:text-[#9FC8C7] pl-1">
-          <MapPin size={13} className="text-[#0E7673] dark:text-[#38B794]" />
-          <span>Tri par proximité automatique • Place de marché sécurisée</span>
-        </div>
+        <ThreeStepBar activeStep={1} cartCount={cartCount} variant="compact" />
       </div>
 
-      <div className="flex-1 overflow-y-auto p-6 space-y-6">
-        {/* Step-by-Step Medication Search & Map Banner */}
-        <div 
+      <div className={`flex-1 overflow-y-auto px-4 sm:px-5 py-4 space-y-5 ${cartCount > 0 ? 'pb-36' : 'pb-24'}`}>
+        {/* Raccourci compact recherche groupée par étapes */}
+        <button
+          type="button"
           onClick={() => setIsStepModalOpen(true)}
-          className="bg-[#0E7673] text-white p-4 rounded-3xl cursor-pointer hover:bg-[#0A5A58] hover:shadow-lg transition-all flex items-center justify-between gap-4 border border-[#145250]"
+          className="w-full bg-[#D7F1EA]/70 dark:bg-[#0E4A47]/70 text-[#0A3D3B] dark:text-[#D7F1EA] px-4 py-3 rounded-2xl hover:bg-[#D7F1EA] transition-all flex items-center justify-between gap-3 border border-[#CFE4E3] dark:border-[#145250] text-left"
         >
-          <div className="flex items-center gap-3 min-w-0">
-            <div className="w-10 h-10 rounded-2xl bg-white/15 flex items-center justify-center shrink-0 text-[#D7F1EA]">
-              <Sparkles size={20} />
-            </div>
+          <div className="flex items-center gap-2.5 min-w-0">
+            <MapPin size={16} className="text-[#0E7673] dark:text-[#38B794] shrink-0" />
             <div className="min-w-0">
-              <h4 className="font-extrabold text-sm text-white truncate">
-                Recherche groupée par étapes & Carte des pharmacies
-              </h4>
-              <p className="text-xs text-[#D7F1EA] truncate">
-                Sélectionnez vos médicaments et trouvez les pharmacies avec 100% de stock disponible
+              <p className="font-bold text-xs sm:text-sm truncate">
+                Recherche multi-produits & Carte des officines
+              </p>
+              <p className="text-[11px] text-[#5C807F] dark:text-[#9FC8C7] truncate">
+                Trouver une pharmacie avec tout votre panier en stock
               </p>
             </div>
           </div>
-          <button 
-            type="button"
-            className="px-4 py-2 bg-[#D7F1EA] text-[#0A3D3B] hover:bg-[#38B794] text-xs font-extrabold rounded-full shrink-0 shadow-xs active:scale-95 transition"
-          >
-            Lancer
-          </button>
-        </div>
+          <span className="text-xs font-bold text-[#0E7673] dark:text-[#38B794] flex items-center gap-0.5 shrink-0">
+            Ouvrir <ArrowRight size={13} />
+          </span>
+        </button>
 
         {/* Filtres par catégorie */}
-        <div>
-          <div className="flex gap-2 overflow-x-auto hide-scrollbar pb-2">
+        {categories.length > 0 && (
+          <div className="flex gap-2 overflow-x-auto hide-scrollbar pb-1">
             {categories.map(cat => (
               <button 
+                type="button"
                 key={cat.id} 
-                onClick={() => setSearchQuery(cat.name)}
-                className={`whitespace-nowrap border px-3.5 py-2 rounded-full text-xs font-semibold flex items-center gap-1.5 transition-colors ${
+                onClick={() => setSearchQuery(searchQuery.toLowerCase() === cat.name.toLowerCase() ? '' : cat.name)}
+                className={`whitespace-nowrap border px-3.5 py-2 min-h-[38px] rounded-full text-xs font-semibold flex items-center gap-1.5 transition-colors ${
                   searchQuery.toLowerCase() === cat.name.toLowerCase() 
                     ? 'bg-[#0E7673] text-white border-[#0E7673]' 
                     : 'bg-white dark:bg-[#0A3D3B] border-[#CFE4E3] dark:border-[#145250] text-[#0A3D3B] dark:text-[#D7F1EA] hover:bg-[#D7F1EA]/50 dark:hover:bg-[#0E4A47]'
@@ -350,20 +389,20 @@ export function PatientSearch() {
               </button>
             ))}
           </div>
-        </div>
+        )}
 
         {!searchQuery && recentSearches.length > 0 && (
           <div>
-            <div className="flex items-center gap-2 mb-3">
-              <Clock size={18} className="text-[#5C807F] dark:text-[#9FC8C7]" />
-              <h3 className="font-bold text-[#0A3D3B] dark:text-white text-sm">{t('recent_searches', 'Recherches récentes')}</h3>
+            <div className="flex items-center gap-2 mb-2">
+              <Clock size={15} className="text-[#5C807F] dark:text-[#9FC8C7]" />
+              <h3 className="font-bold text-[#0A3D3B] dark:text-white text-xs uppercase tracking-wider">{t('recent_searches', 'Recherches récentes')}</h3>
             </div>
-            <div className="flex flex-col gap-2">
+            <div className="flex flex-wrap gap-2">
               {recentSearches.map((sqStr, idx) => (
-                <div key={idx} onClick={() => setSearchQuery(sqStr)} className="flex items-center justify-between py-2 px-3 hover:bg-white dark:hover:bg-[#0A3D3B] rounded-xl cursor-pointer group transition-colors border border-transparent hover:border-[#CFE4E3] dark:hover:border-[#145250]">
-                  <span className="text-[#0A3D3B] dark:text-[#D7F1EA] text-sm font-medium">{sqStr}</span>
-                  <button onClick={(e) => removeRecentSearch(e, sqStr)} className="text-[#5C807F] hover:text-red-500 opacity-0 group-hover:opacity-100 transition-opacity">
-                    <X size={16} />
+                <div key={idx} onClick={() => setSearchQuery(sqStr)} className="inline-flex items-center gap-1.5 py-1.5 px-3 bg-white dark:bg-[#0A3D3B] border border-[#CFE4E3] dark:border-[#145250] rounded-full cursor-pointer text-xs font-medium text-[#0A3D3B] dark:text-[#D7F1EA] hover:border-[#0E7673]">
+                  <span>{sqStr}</span>
+                  <button type="button" onClick={(e) => removeRecentSearch(e, sqStr)} aria-label="Supprimer" className="text-[#5C807F] hover:text-red-500">
+                    <X size={13} />
                   </button>
                 </div>
               ))}
@@ -376,45 +415,121 @@ export function PatientSearch() {
           <p className="text-sm text-[#5C807F] dark:text-[#9FC8C7] text-center py-8">{t('loading_data', 'Chargement du catalogue...')}</p>
         ) : (
           <div>
-            <div className="flex items-center justify-between mb-4">
+            <div className="flex items-center justify-between mb-3">
               <div className="flex items-center gap-2">
-                <Pill size={18} className="text-[#0E7673] dark:text-[#38B794]" />
-                <h3 className="font-bold text-[#0A3D3B] dark:text-white">
-                  {searchQuery ? t('relevant_products', 'Médicaments disponibles') : t('suggested_products', 'Médicaments à proximité')}
+                <Pill size={17} className="text-[#0E7673] dark:text-[#38B794]" />
+                <h3 className="font-bold text-[#0A3D3B] dark:text-white text-sm sm:text-base">
+                  {searchQuery ? t('relevant_products', 'Résultats') : t('suggested_products', 'Disponibles près de vous')}
                 </h3>
               </div>
-              <span className="text-xs text-[#5C807F] dark:text-[#9FC8C7]">
+              <span className="text-xs font-semibold text-[#5C807F] dark:text-[#9FC8C7] tabular-nums">
                 {filteredProducts.length} référence{filteredProducts.length > 1 ? 's' : ''}
               </span>
             </div>
 
             {filteredProducts.length === 0 ? (
-              <div className="text-center py-12 bg-white dark:bg-[#0A3D3B] rounded-3xl border border-[#CFE4E3] dark:border-[#145250]">
+              <div className="text-center py-12 bg-white dark:bg-[#0A3D3B] rounded-2xl border border-[#CFE4E3] dark:border-[#145250] p-6">
                 <p className="text-[#0A3D3B] dark:text-white font-semibold mb-1">
                   {t('no_results', 'Aucun médicament trouvé')}
                 </p>
-                <p className="text-sm text-[#5C807F] dark:text-[#9FC8C7]">
+                <p className="text-xs text-[#5C807F] dark:text-[#9FC8C7]">
                   {t('no_results_desc', 'Essayez un autre mot-clé ou filtrez par catégorie.')}
                 </p>
               </div>
-            ) : (
-              <div className="grid grid-cols-2 gap-4">
+            ) : searchQuery.trim().length > 0 ? (
+              /* Figma Frame 4 — Résultats en liste horizontale avec bouton + rapide */
+              <div className="space-y-2.5">
                 {filteredProducts.map(product => (
-                  <div key={product.id}>
-                    <ProductCard 
-                      product={product} 
-                      basePath="/patient/product" 
-                      showSaleBadge={false} 
-                      onHeartClick={handleHeartClick}
-                      isWishlisted={!!wishlist[product.id]}
-                    />
+                  <div
+                    key={product.id}
+                    onClick={() => navigate(`/patient/product/${product.id}`)}
+                    className="bg-white dark:bg-[#0A3D3B] rounded-2xl p-3 border border-[#CFE4E3] dark:border-[#145250] flex items-center gap-3 cursor-pointer hover:border-[#0E7673] transition shadow-sm"
+                  >
+                    <div className="w-14 h-14 rounded-xl bg-[#F5FAFA] dark:bg-[#062625] border border-[#E7F1F1] dark:border-[#145250] flex items-center justify-center shrink-0 overflow-hidden p-1">
+                      {product.image_url || product.imageUrl || product.image ? (
+                        <img
+                          src={product.image_url || product.imageUrl || product.image}
+                          alt={product.commercial_name || product.name}
+                          className="w-full h-full object-contain"
+                          referrerPolicy="no-referrer"
+                        />
+                      ) : (
+                        getCategoryIcon(product.category, 24)
+                      )}
+                    </div>
+                    <div className="flex-1 min-w-0">
+                      <h4 className="font-bold text-sm text-[#0A3D3B] dark:text-white truncate">
+                        {product.commercial_name || product.name}
+                      </h4>
+                      <p className="text-[11px] text-[#5C807F] dark:text-[#9FC8C7] truncate">
+                        {product.dosage || product.dci || product.category}
+                      </p>
+                      <p className="font-extrabold text-sm text-[#0E7673] dark:text-[#38B794] tabular-nums mt-0.5">
+                        {formatCurrency(product.price || 0)}
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        addToCart({
+                          id: product.id,
+                          name: product.commercial_name || product.name,
+                          price: Number(product.price) || 0,
+                          imageUrl: product.image_url || product.imageUrl || product.image,
+                          pharmacyId: product.pharmacyId,
+                          is_prescription_required: product.is_prescription_required,
+                        }, 1);
+                      }}
+                      aria-label={`Ajouter ${product.commercial_name || product.name}`}
+                      className="w-9 h-9 rounded-full bg-[#0E7673] hover:bg-[#0A5A58] text-white flex items-center justify-center shrink-0 active:scale-95 transition"
+                    >
+                      <Plus size={18} strokeWidth={2.5} />
+                    </button>
                   </div>
+                ))}
+              </div>
+            ) : (
+              <div className="grid grid-cols-2 gap-3">
+                {filteredProducts.map(product => (
+                  <ProductCard 
+                    key={product.id}
+                    product={product} 
+                    basePath="/patient/product" 
+                    showSaleBadge={false} 
+                    showQuickOrder={true}
+                    onHeartClick={handleHeartClick}
+                    isWishlisted={!!wishlist[product.id]}
+                  />
                 ))}
               </div>
             )}
           </div>
         )}
       </div>
+
+      {/* Barre panier flottante : passage instantané à l'étape 2 (Commander) */}
+      {cartCount > 0 && (
+        <div className="absolute bottom-[4.75rem] left-3 right-3 z-30">
+          <button
+            type="button"
+            onClick={() => navigate('/patient/cart')}
+            className="w-full min-h-[52px] px-4 py-3 bg-[#0A3D3B] hover:bg-[#0E7673] text-white rounded-2xl shadow-lg flex items-center justify-between gap-3 transition active:scale-[0.98]"
+          >
+            <div className="flex items-center gap-2.5 min-w-0">
+              <span className="w-7 h-7 rounded-full bg-[#38B794] text-[#0A3D3B] text-xs font-extrabold flex items-center justify-center shrink-0 tabular-nums">
+                {cartCount}
+              </span>
+              <span className="text-xs sm:text-sm font-bold truncate">
+                Voir le panier · <span className="tabular-nums">{formatCurrency(cartTotal)}</span>
+              </span>
+            </div>
+            <span className="text-xs font-extrabold flex items-center gap-1 text-[#D7F1EA] shrink-0">
+              Commander <ArrowRight size={14} />
+            </span>
+          </button>
+        </div>
+      )}
 
       {/* Multi-Step Medication Search Modal */}
       <StepMedicationSearchModal
