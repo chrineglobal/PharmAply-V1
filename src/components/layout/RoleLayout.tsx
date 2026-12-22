@@ -1,17 +1,64 @@
-import { Outlet, useLocation } from "react-router-dom";
+import { Navigate, Outlet, useLocation } from "react-router-dom";
 import { BottomNav } from "./BottomNav";
 import { RoleSidebar } from "./RoleSidebar";
 import { motion, AnimatePresence } from "motion/react";
 import { DPMLAlertBanner } from "../DPMLAlerts";
 import { OfflineIndicator } from "../pwa/OfflineIndicator";
+import { useAuth } from "../AuthProvider";
 import { cn } from "../../lib/utils";
+import { useTranslation } from "react-i18next";
 
 interface RoleLayoutProps {
   role: "patient" | "pharmacist" | "freelance" | "delivery" | "admin";
 }
 
+const ROLE_TO_DB_ROLE: Record<RoleLayoutProps["role"], string> = {
+  patient: "patient",
+  pharmacist: "pharmacy",
+  freelance: "freelance_pharmacist",
+  delivery: "driver",
+  admin: "admin",
+};
+
+const DB_ROLE_TO_HOME: Record<string, string> = {
+  patient: "/patient",
+  pharmacy: "/pharmacist",
+  freelance_pharmacist: "/freelance",
+  driver: "/delivery",
+  admin: "/admin",
+};
+
 export function RoleLayout({ role }: RoleLayoutProps) {
   const location = useLocation();
+  const { user, role: activeRole, loading, isImpersonating } = useAuth();
+  const { t } = useTranslation();
+
+  if (loading) {
+    return (
+      <div className="flex-1 flex flex-col items-center justify-center h-full bg-[#F5FAFA] dark:bg-[#062625] text-[#0E7673] dark:text-[#38B794] gap-3">
+        <div className="w-10 h-10 rounded-full border-3 border-[#CFE4E3] dark:border-[#145250] border-t-[#0E7673] dark:border-t-[#38B794] animate-spin" />
+        <p className="text-xs font-bold text-[#5C807F] dark:text-[#9FC8C7]">
+          {t("common.loading", "Chargement...")}
+        </p>
+      </div>
+    );
+  }
+
+  // Strictly block unauthenticated access to every private workspace
+  if (!user) {
+    return <Navigate to="/" replace />;
+  }
+
+  const expectedDbRole = ROLE_TO_DB_ROLE[role];
+  const isAuthorized =
+    activeRole === expectedDbRole ||
+    (activeRole === "admin" && (role === "admin" || isImpersonating));
+
+  // Redirect users strictly back to their own isolated workspace if role mismatches
+  if (!isAuthorized) {
+    const safeHome = activeRole ? DB_ROLE_TO_HOME[activeRole] || "/" : "/";
+    return <Navigate to={safeHome} replace />;
+  }
 
   return (
     <div className={cn(

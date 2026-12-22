@@ -15,7 +15,7 @@ export function PatientCart() {
   const pharmacyCount = pharmaciesInCart.length;
   const deliveryFee = 1000 * Math.max(1, pharmacyCount);
   const firstPharmacyName =
-    items[0]?.pharmacyName || (items[0] as any)?.pharmacy_name || "Officine partenaire";
+    items[0]?.pharmacyName || (items[0] as any)?.pharmacy_name || t("cart_page.partner_pharmacy", "Officine partenaire");
   const hasPrescriptionItem = items.some(
     (item: any) =>
       item.classification_liste === "Liste_1" ||
@@ -32,20 +32,20 @@ export function PatientCart() {
         <button
           type="button"
           onClick={() => navigate(-1)}
-          aria-label="Retour"
+          aria-label={t("cart_page.back", "Retour")}
           className="w-9 h-9 rounded-full bg-[#E7F1F1] dark:bg-[#0A3D3B] text-[#0A3D3B] dark:text-white flex items-center justify-center hover:bg-[#D7F1EA] transition"
         >
           <ArrowLeft size={18} />
         </button>
         <h1 className="text-base font-bold text-[#0A3D3B] dark:text-white">
-          {t("cart", "Mon panier")}
+          {t("cart.title", "Mon panier")}
         </h1>
         <button
           type="button"
           onClick={() => navigate("/patient/search")}
           className="text-xs font-bold text-[#0E7673] dark:text-[#38B794] hover:underline"
         >
-          Ajouter
+          {t("cart_page.add_more", "Ajouter")}
         </button>
       </div>
 
@@ -59,14 +59,14 @@ export function PatientCart() {
               {t("your_cart_is_empty", "Votre panier est vide")}
             </h2>
             <p className="text-xs sm:text-sm text-[#5C807F] dark:text-[#9FC8C7] mb-7 max-w-xs">
-              {t("cart_empty_desc", "Recherchez un médicament et commandez en quelques secondes.")}
+              {t("cart_page.empty_desc", "Recherchez un médicament et commandez en quelques secondes.")}
             </p>
             <button
               type="button"
               onClick={() => navigate("/patient/search")}
               className="bg-[#0E7673] hover:bg-[#0A5A58] text-white font-bold py-3.5 px-8 min-h-[48px] rounded-full shadow-sm w-full max-w-xs transition-colors"
             >
-              {t("browse_products", "Rechercher un médicament")}
+              {t("cart_page.browse_btn", "Rechercher un médicament")}
             </button>
           </div>
         ) : (
@@ -77,13 +77,13 @@ export function PatientCart() {
               <div className="min-w-0">
                 <p className="text-xs font-bold text-[#0A3D3B] dark:text-white truncate">
                   {pharmacyCount > 1
-                    ? `${pharmacyCount} officines sélectionnées`
+                    ? t("cart_page.pharmacies_selected", "{{count}} officines sélectionnées", { count: pharmacyCount })
                     : firstPharmacyName}
                 </p>
                 <p className="text-[11px] text-[#5C807F] dark:text-[#9FC8C7]">
                   {pharmacyCount > 1
-                    ? "Livraisons préparées séparément"
-                    : "Disponible — retrait ou livraison"}
+                    ? t("cart_page.split_deliveries", "Livraisons préparées séparément")
+                    : t("cart_page.available_pickup_delivery", "Disponible — retrait ou livraison")}
                 </p>
               </div>
             </div>
@@ -91,7 +91,7 @@ export function PatientCart() {
             {hasPrescriptionItem && (
               <div className="bg-[#FDF3D7] dark:bg-amber-950/30 p-3 rounded-2xl flex items-start gap-2 border border-[#F5E0A3] dark:border-amber-900/50">
                 <p className="text-xs text-amber-900 dark:text-amber-300 font-medium leading-snug">
-                  Garde-fou DPML : une ordonnance sera demandée à l'étape suivante.
+                  {t("cart_page.dpml_warning", "Garde-fou DPML : une ordonnance sera demandée à l'étape suivante.")}
                 </p>
               </div>
             )}
@@ -99,10 +99,12 @@ export function PatientCart() {
             {/* Header label */}
             <div className="flex items-center justify-between px-0.5 pt-1">
               <span className="text-sm font-bold text-[#0A3D3B] dark:text-white">
-                Mes articles
+                {t("cart_page.my_items", "Mes articles")}
               </span>
               <span className="text-xs text-[#5C807F] dark:text-[#9FC8C7] tabular-nums">
-                {cartCount} article{cartCount > 1 ? "s" : ""}
+                {cartCount > 1
+                  ? t("cart_page.items_count_other", "{{count}} articles", { count: cartCount })
+                  : t("cart_page.items_count_one", "1 article")}
               </span>
             </div>
 
@@ -133,14 +135,14 @@ export function PatientCart() {
                       <button
                         type="button"
                         onClick={() => removeFromCart(item.id)}
-                        aria-label="Supprimer l'article"
+                        aria-label={t("cart_page.remove_item", "Supprimer l'article")}
                         className="text-[#5C807F] hover:text-red-500 p-1 shrink-0 transition"
                       >
                         <Trash2 size={14} />
                       </button>
                     </div>
                     <p className="text-[11px] text-[#5C807F] dark:text-[#9FC8C7] mt-0.5 tabular-nums">
-                      {formatCurrency(item.price)} / unité
+                      {formatCurrency(item.price)} / {t("cart_page.per_unit", "unité")}
                     </p>
 
                     <div className="flex items-center justify-between mt-2">
@@ -151,7 +153,7 @@ export function PatientCart() {
                         <button
                           type="button"
                           onClick={() => updateQuantity(item.id, -1)}
-                          aria-label="Diminuer la quantité"
+                          aria-label={t("cart_page.decrease_qty", "Diminuer la quantité")}
                           className="text-[#0E7673] dark:text-[#38B794] w-7 h-7 flex items-center justify-center rounded-full hover:bg-white dark:hover:bg-[#0A3D3B] transition"
                         >
                           <Minus size={13} />
@@ -162,7 +164,7 @@ export function PatientCart() {
                         <button
                           type="button"
                           onClick={() => updateQuantity(item.id, 1)}
-                          aria-label="Augmenter la quantité"
+                          aria-label={t("cart_page.increase_qty", "Augmenter la quantité")}
                           className="text-[#0E7673] dark:text-[#38B794] w-7 h-7 flex items-center justify-center rounded-full hover:bg-white dark:hover:bg-[#0A3D3B] transition"
                         >
                           <Plus size={13} />
@@ -184,15 +186,15 @@ export function PatientCart() {
                 <MapPin size={16} className="text-[#0E7673] dark:text-[#38B794] shrink-0" />
                 <div className="min-w-0">
                   <p className="text-xs font-bold text-[#0A3D3B] dark:text-white truncate">
-                    Livraison ou retrait en officine
+                    {t("cart_page.delivery_or_pickup", "Livraison ou retrait en officine")}
                   </p>
                   <p className="text-[11px] text-[#5C807F] dark:text-[#9FC8C7] truncate">
-                    Choix du mode à l'étape suivante
+                    {t("cart_page.choose_next_step", "Choix du mode à l'étape suivante")}
                   </p>
                 </div>
               </div>
               <span className="text-xs font-bold text-[#0E7673] dark:text-[#38B794] shrink-0">
-                Choisir
+                {t("cart_page.choose", "Choisir")}
               </span>
             </button>
           </div>
@@ -203,20 +205,20 @@ export function PatientCart() {
       {items.length > 0 && (
         <div className="shrink-0 bg-white dark:bg-[#0A3D3B] border-t border-[#E7F1F1] dark:border-[#145250] px-5 pt-4 pb-24 space-y-2">
           <div className="flex items-center justify-between text-xs text-[#5C807F] dark:text-[#9FC8C7]">
-            <span>Sous-total</span>
+            <span>{t("cart_page.subtotal", "Sous-total")}</span>
             <span className="font-semibold text-[#0A3D3B] dark:text-white tabular-nums">
               {formatCurrency(cartTotal)}
             </span>
           </div>
           <div className="flex items-center justify-between text-xs text-[#5C807F] dark:text-[#9FC8C7]">
-            <span>Livraison estimée{pharmacyCount > 1 ? ` (${pharmacyCount})` : ""}</span>
+            <span>{t("cart_page.estimated_delivery", "Livraison estimée")}{pharmacyCount > 1 ? ` (${pharmacyCount})` : ""}</span>
             <span className="font-semibold text-[#0A3D3B] dark:text-white tabular-nums">
               {formatCurrency(deliveryFee)}
             </span>
           </div>
           <div className="flex items-center justify-between pt-2 border-t border-[#E7F1F1] dark:border-[#145250]">
             <span className="text-base font-bold text-[#0A3D3B] dark:text-white">
-              Total à payer
+              {t("cart_page.total_to_pay", "Total à payer")}
             </span>
             <span className="text-lg font-extrabold text-[#0A3D3B] dark:text-white tabular-nums">
               {formatCurrency(cartTotal + deliveryFee)}
@@ -227,7 +229,7 @@ export function PatientCart() {
             onClick={() => navigate("/patient/checkout")}
             className="w-full mt-2 bg-[#0E7673] hover:bg-[#0A5A58] text-white font-bold px-5 py-3.5 min-h-[50px] rounded-full transition-colors shadow-sm text-sm active:scale-[0.99] tabular-nums"
           >
-            Confirmer · {formatCurrency(cartTotal + deliveryFee)}
+            {t("cart_page.confirm_btn", "Confirmer")} · {formatCurrency(cartTotal + deliveryFee)}
           </button>
         </div>
       )}

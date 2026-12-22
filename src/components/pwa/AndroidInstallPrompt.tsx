@@ -1,12 +1,14 @@
 import React, { useState, useEffect } from 'react';
 import { Download, Smartphone, Sparkles, CheckCircle2, X, ShieldCheck, MapPin, Bell } from 'lucide-react';
 import { usePWAInstall } from '../../hooks/usePWAInstall';
+import { useTranslation } from 'react-i18next';
 
 interface AndroidInstallPromptProps {
   forceShowForDemo?: boolean;
 }
 
 export const AndroidInstallPrompt: React.FC<AndroidInstallPromptProps> = ({ forceShowForDemo = false }) => {
+  const { t } = useTranslation();
   const { isInstallable, isInstalled, isAndroid, install } = usePWAInstall();
   const [isDismissed, setIsDismissed] = useState(false);
   const [showGuideModal, setShowGuideModal] = useState(false);
@@ -70,22 +72,22 @@ export const AndroidInstallPrompt: React.FC<AndroidInstallPromptProps> = ({ forc
             <div className="min-w-0">
               <div className="flex items-center gap-1.5">
                 <span className="text-[10px] font-bold uppercase tracking-wider bg-[#38B794] text-[#0A3D3B] px-2.5 py-0.5 rounded-full">
-                  Application Android
+                  {t('pwa.badge_android', 'Application Android')}
                 </span>
-                <span className="text-[10px] text-[#D7F1EA]">Officielle</span>
+                <span className="text-[10px] text-[#D7F1EA]">{t('pwa.badge_official', 'Officielle')}</span>
               </div>
               <h3 className="text-sm font-bold text-white mt-0.5 truncate">
-                PharmAply Espace Client
+                {t('pwa.banner_title', 'PharmAply Espace Client')}
               </h3>
               <p className="text-[11px] text-[#D7F1EA] leading-snug line-clamp-1">
-                Scan IA, pharmacies de garde & suivi GPS en direct
+                {t('pwa.banner_subtitle', 'Scan IA, pharmacies de garde & suivi GPS en direct')}
               </p>
             </div>
           </div>
 
           <button
             onClick={handleDismiss}
-            aria-label="Fermer l'invitation"
+            aria-label={t('pwa.close_prompt', "Fermer l'invitation")}
             className="text-white/70 hover:text-white p-1 -mr-1 -mt-1 rounded-full hover:bg-white/15 transition"
           >
             <X size={16} />
@@ -96,15 +98,15 @@ export const AndroidInstallPrompt: React.FC<AndroidInstallPromptProps> = ({ forc
         <div className="grid grid-cols-3 gap-2 mt-3 pt-3 border-t border-white/15 text-[10px] text-[#D7F1EA] font-medium">
           <div className="flex items-center gap-1">
             <Sparkles size={12} className="text-[#38B794] shrink-0" />
-            <span className="truncate">Scan Ordonnance</span>
+            <span className="truncate">{t('pwa.feat_scan', 'Scan Ordonnance')}</span>
           </div>
           <div className="flex items-center gap-1">
             <MapPin size={12} className="text-[#38B794] shrink-0" />
-            <span className="truncate">Garde 24h/24</span>
+            <span className="truncate">{t('pwa.feat_guard', 'Garde 24h/24')}</span>
           </div>
           <div className="flex items-center gap-1">
             <Bell size={12} className="text-[#38B794] shrink-0" />
-            <span className="truncate">Rappels Prises</span>
+            <span className="truncate">{t('pwa.feat_reminders', 'Rappels Prises')}</span>
           </div>
         </div>
 
@@ -115,14 +117,14 @@ export const AndroidInstallPrompt: React.FC<AndroidInstallPromptProps> = ({ forc
             className="flex-1 h-10 px-4 rounded-full bg-[#38B794] hover:bg-[#60C5A9] text-[#0A3D3B] font-bold text-xs flex items-center justify-center gap-2 shadow-sm active:scale-[0.98] transition-all"
           >
             <Download size={14} className="stroke-[2.5]" />
-            <span>Installer l'application Android</span>
+            <span>{t('pwa.install_cta', "Installer l'application Android")}</span>
           </button>
 
           <button
             onClick={() => setShowGuideModal(true)}
             className="h-10 px-4 rounded-full bg-white/15 hover:bg-white/25 text-white text-xs font-bold transition"
           >
-            Détails
+            {t('pwa.details', 'Détails')}
           </button>
         </div>
       </div>
@@ -141,10 +143,10 @@ export const AndroidInstallPrompt: React.FC<AndroidInstallPromptProps> = ({ forc
                 </div>
                 <div>
                   <h3 className="text-base font-bold text-[#0A3D3B] dark:text-white">
-                    Application Android PharmAply
+                    {t('pwa.modal_title', 'Application Android PharmAply')}
                   </h3>
                   <p className="text-xs text-[#0E7673] dark:text-[#9FC8C7]">
-                    Version PWA Mobile Native 2.0
+                    {t('pwa.modal_subtitle', 'Version PWA Mobile Native 2.0')}
                   </p>
                 </div>
               </div>
@@ -162,10 +164,10 @@ export const AndroidInstallPrompt: React.FC<AndroidInstallPromptProps> = ({ forc
                 <CheckCircle2 size={18} className="text-[#0E7673] dark:text-[#38B794] shrink-0 mt-0.5" />
                 <div className="text-xs">
                   <strong className="text-[#0A3D3B] dark:text-white font-bold block">
-                    Installation instantanée sur l'écran d'accueil
+                    {t('pwa.benefit_1_title', "Installation instantanée sur l'écran d'accueil")}
                   </strong>
                   <span className="text-[#0A3D3B]/80 dark:text-[#CFE4E3]">
-                    S'ouvre comme une application native sans barre d'adresse de navigateur, prête en moins de 2 secondes.
+                    {t('pwa.benefit_1_desc', "S'ouvre comme une application native sans barre d'adresse de navigateur, prête en moins de 2 secondes.")}
                   </span>
                 </div>
               </div>
@@ -174,10 +176,10 @@ export const AndroidInstallPrompt: React.FC<AndroidInstallPromptProps> = ({ forc
                 <Sparkles size={18} className="text-[#0E7673] dark:text-[#38B794] shrink-0 mt-0.5" />
                 <div className="text-xs">
                   <strong className="text-[#0A3D3B] dark:text-white font-bold block">
-                    Scan d'ordonnance par IA ultra-rapide
+                    {t('pwa.benefit_2_title', "Scan d'ordonnance par IA ultra-rapide")}
                   </strong>
                   <span className="text-[#0A3D3B]/80 dark:text-[#CFE4E3]">
-                    Prenez une photo de votre ordonnance ou boîte pour obtenir les stocks en pharmacie et la posologie instantanée.
+                    {t('pwa.benefit_2_desc', "Prenez une photo de votre ordonnance pour vérifier la disponibilité et préparer votre commande en pharmacie.")}
                   </span>
                 </div>
               </div>
@@ -186,10 +188,10 @@ export const AndroidInstallPrompt: React.FC<AndroidInstallPromptProps> = ({ forc
                 <MapPin size={18} className="text-[#0E7673] dark:text-[#38B794] shrink-0 mt-0.5" />
                 <div className="text-xs">
                   <strong className="text-[#0A3D3B] dark:text-white font-bold block">
-                    Suivi GPS en direct du coursier
+                    {t('pwa.benefit_3_title', 'Suivi GPS en direct du coursier')}
                   </strong>
                   <span className="text-[#0A3D3B]/80 dark:text-[#CFE4E3]">
-                    Visualisez la progression de votre livraison de médicaments en temps réel sur la carte.
+                    {t('pwa.benefit_3_desc', 'Visualisez la progression de votre livraison de médicaments en temps réel sur la carte.')}
                   </span>
                 </div>
               </div>
@@ -199,12 +201,12 @@ export const AndroidInstallPrompt: React.FC<AndroidInstallPromptProps> = ({ forc
             <div className="mt-5 p-3.5 rounded-2xl bg-[#F5FAFA] dark:bg-[#062625] border border-[#CFE4E3] dark:border-[#145250]">
               <h4 className="text-xs font-bold text-[#0A3D3B] dark:text-white flex items-center gap-2 mb-2">
                 <ShieldCheck size={14} className="text-[#0E7673] dark:text-[#38B794]" />
-                Comment l'installer manuellement sur Android :
+                {t('pwa.manual_title', "Comment l'installer manuellement sur Android :")}
               </h4>
               <ol className="text-xs text-[#0A3D3B]/80 dark:text-[#CFE4E3] space-y-1.5 list-decimal list-inside pl-1">
-                <li>Appuyez sur le menu <strong>(3 points ⋮)</strong> de Google Chrome ou Samsung Internet.</li>
-                <li>Sélectionnez <strong>« Installer l'application »</strong> ou <strong>« Ajouter à l'écran d'accueil »</strong>.</li>
-                <li>Confirmez l'installation : l'icône PharmAply apparaîtra directement parmi vos applications Android.</li>
+                <li>{t('pwa.manual_step_1', 'Appuyez sur le menu (3 points ⋮) de Google Chrome ou Samsung Internet.')}</li>
+                <li>{t('pwa.manual_step_2', "Sélectionnez « Installer l'application » ou « Ajouter à l'écran d'accueil ».")}</li>
+                <li>{t('pwa.manual_step_3', "Confirmez l'installation : l'icône PharmAply apparaîtra directement parmi vos applications Android.")}</li>
               </ol>
             </div>
 
@@ -221,14 +223,14 @@ export const AndroidInstallPrompt: React.FC<AndroidInstallPromptProps> = ({ forc
                   className="flex-1 h-12 rounded-full bg-[#0E7673] hover:bg-[#0A5A58] text-white font-bold text-xs flex items-center justify-center gap-2 shadow-sm active:scale-[0.98] transition"
                 >
                   <Download size={16} />
-                  <span>Installer maintenant</span>
+                  <span>{t('pwa.install_now', 'Installer maintenant')}</span>
                 </button>
               ) : (
                 <button
                   onClick={() => setShowGuideModal(false)}
                   className="flex-1 h-12 rounded-full bg-[#0E7673] hover:bg-[#0A5A58] text-white font-bold text-xs flex items-center justify-center transition"
                 >
-                  J'ai compris
+                  {t('pwa.got_it', "J'ai compris")}
                 </button>
               )}
             </div>
@@ -241,8 +243,8 @@ export const AndroidInstallPrompt: React.FC<AndroidInstallPromptProps> = ({ forc
         <div className="fixed bottom-20 left-4 right-4 z-50 rounded-3xl bg-[#0E7673] text-white p-4 shadow-xl flex items-center gap-3 animate-in fade-in slide-in-from-bottom duration-300">
           <CheckCircle2 size={24} className="text-[#38B794] shrink-0" />
           <div className="text-xs">
-            <strong className="block font-bold">PharmAply est installée sur votre Android !</strong>
-            <span className="text-[#D7F1EA]">Retrouvez-la désormais sur votre écran d'accueil comme vos autres applications.</span>
+            <strong className="block font-bold">{t('pwa.success_title', 'PharmAply est installée sur votre Android !')}</strong>
+            <span className="text-[#D7F1EA]">{t('pwa.success_desc', "Retrouvez-la désormais sur votre écran d'accueil comme vos autres applications.")}</span>
           </div>
         </div>
       )}

@@ -86,16 +86,16 @@ export function PatientOrders() {
     try {
       const updateData: any = { 
         status: 'cancelled',
-        cancellationReason: cancelReason || "Annulé par le patient"
+        cancellationReason: cancelReason || t('orders_page.cancel_reason_default', "Annulé par le patient")
       };
       await updateDoc(doc(db, 'orders', orderId), updateData);
       
-      toast.success("Commande annulée.");
+      toast.success(t('orders_page.cancelled_toast', "Commande annulée."));
       setCancellingOrderId(null);
       setCancelReason("");
     } catch(error) {
       handleFirestoreError(error, OperationType.UPDATE, 'orders');
-      toast.error("Impossible d'annuler la commande.");
+      toast.error(t('orders_page.cancel_error', "Impossible d'annuler la commande."));
     }
   };
 
@@ -149,7 +149,7 @@ export function PatientOrders() {
                 {t('patient_orders.my_orders', 'Mes Commandes')}
               </h1>
               <p className="text-xs text-[#5C807F] dark:text-[#9FC8C7] mt-0.5">
-                Suivez et recevez vos médicaments en direct
+                {t('orders_page.subtitle', 'Suivez et recevez vos médicaments en direct')}
               </p>
             </div>
             <button
@@ -157,7 +157,7 @@ export function PatientOrders() {
               onClick={() => navigate('/patient/search')}
               className="px-3.5 py-2 min-h-[38px] rounded-full bg-[#0E7673] hover:bg-[#0A5A58] text-white text-xs font-bold shrink-0 transition"
             >
-              + Commander
+              {t('orders_page.new_order', '+ Commander')}
             </button>
           </div>
 
@@ -189,7 +189,7 @@ export function PatientOrders() {
               className={`p-2 rounded-xl text-center transition ${activeTab === "unpaid" ? "bg-amber-100 dark:bg-amber-950/60" : "hover:bg-[#F5FAFA] dark:hover:bg-[#062625]"}`}
             >
               <span className="block text-lg font-extrabold text-amber-700 dark:text-amber-300 tabular-nums leading-tight">{unpaidOrders.length}</span>
-              <span className="block text-[10px] font-bold text-[#5C807F] dark:text-[#9FC8C7] truncate mt-0.5">À payer</span>
+              <span className="block text-[10px] font-bold text-[#5C807F] dark:text-[#9FC8C7] truncate mt-0.5">{t('orders_page.unpaid_short', 'À payer')}</span>
             </button>
             <button
               type="button"
@@ -197,7 +197,7 @@ export function PatientOrders() {
               className={`p-2 rounded-xl text-center transition ${activeTab === "in_progress" ? "bg-[#D7F1EA] dark:bg-[#0E4A47]" : "hover:bg-[#F5FAFA] dark:hover:bg-[#062625]"}`}
             >
               <span className="block text-lg font-extrabold text-[#0E7673] dark:text-[#38B794] tabular-nums leading-tight">{inProgressOrders.length}</span>
-              <span className="block text-[10px] font-bold text-[#5C807F] dark:text-[#9FC8C7] truncate mt-0.5">En cours</span>
+              <span className="block text-[10px] font-bold text-[#5C807F] dark:text-[#9FC8C7] truncate mt-0.5">{t('orders_page.in_progress_short', 'En cours')}</span>
             </button>
             <button
               type="button"
@@ -205,7 +205,7 @@ export function PatientOrders() {
               className={`p-2 rounded-xl text-center transition ${activeTab === "delivered" ? "bg-[#D7F1EA] dark:bg-[#0E4A47]" : "hover:bg-[#F5FAFA] dark:hover:bg-[#062625]"}`}
             >
               <span className="block text-lg font-extrabold text-[#0A3D3B] dark:text-white tabular-nums leading-tight">{deliveredOrders.length}</span>
-              <span className="block text-[10px] font-bold text-[#5C807F] dark:text-[#9FC8C7] truncate mt-0.5">Livrées</span>
+              <span className="block text-[10px] font-bold text-[#5C807F] dark:text-[#9FC8C7] truncate mt-0.5">{t('orders_page.delivered_short', 'Livrées')}</span>
             </button>
             <button
               type="button"
@@ -413,15 +413,15 @@ export function PatientOrders() {
                       <div className="grid grid-cols-3 gap-1.5 items-center text-[10px] font-bold">
                         <div className="space-y-1">
                           <div className="h-1.5 rounded-full bg-[#0E7673]" />
-                          <span className="block text-[#0E7673] dark:text-[#38B794]">1. Commandée</span>
+                          <span className="block text-[#0E7673] dark:text-[#38B794]">{t('orders_page.step_ordered', '1. Commandée')}</span>
                         </div>
                         <div className="space-y-1">
                           <div className={`h-1.5 rounded-full ${['paid', 'preparing', 'ready', 'ready_for_pickup', 'on_the_way', 'picked_up', 'delivered'].includes(order.status) ? 'bg-[#0E7673]' : 'bg-[#E7F1F1] dark:bg-[#062625]'}`} />
-                          <span className={`block ${['paid', 'preparing', 'ready', 'ready_for_pickup', 'on_the_way', 'picked_up', 'delivered'].includes(order.status) ? 'text-[#0E7673] dark:text-[#38B794]' : 'text-[#5C807F] dark:text-[#9FC8C7]'}`}>2. Préparée</span>
+                          <span className={`block ${['paid', 'preparing', 'ready', 'ready_for_pickup', 'on_the_way', 'picked_up', 'delivered'].includes(order.status) ? 'text-[#0E7673] dark:text-[#38B794]' : 'text-[#5C807F] dark:text-[#9FC8C7]'}`}>{t('orders_page.step_prepared', '2. Préparée')}</span>
                         </div>
                         <div className="space-y-1">
                           <div className={`h-1.5 rounded-full ${order.status === 'delivered' ? 'bg-[#38B794]' : isInDelivery ? 'bg-amber-400' : 'bg-[#E7F1F1] dark:bg-[#062625]'}`} />
-                          <span className={`block ${order.status === 'delivered' ? 'text-[#0E7673] dark:text-[#38B794]' : isInDelivery ? 'text-amber-700 dark:text-amber-300' : 'text-[#5C807F] dark:text-[#9FC8C7]'}`}>3. Reçue</span>
+                          <span className={`block ${order.status === 'delivered' ? 'text-[#0E7673] dark:text-[#38B794]' : isInDelivery ? 'text-amber-700 dark:text-amber-300' : 'text-[#5C807F] dark:text-[#9FC8C7]'}`}>{t('orders_page.step_received', '3. Reçue')}</span>
                         </div>
                       </div>
                     )}
@@ -503,7 +503,7 @@ export function PatientOrders() {
                       {['paid', 'preparing', 'ready', 'ready_for_pickup', 'on_the_way', 'picked_up'].includes(order.status) && (
                         <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-2.5 w-full">
                           <span className="text-xs text-[#0E7673] dark:text-[#38B794] font-bold flex items-center gap-1.5">
-                            <Truck size={15} /> {isInDelivery ? t('patient_orders.courier_on_the_way', 'Coursier en route vers vous') : 'Préparation & suivi disponibles'}
+                            <Truck size={15} /> {isInDelivery ? t('patient_orders.courier_on_the_way', 'Coursier en route vers vous') : t('orders_page.prep_tracking_available', 'Préparation & suivi disponibles')}
                           </span>
                           <button
                             type="button"

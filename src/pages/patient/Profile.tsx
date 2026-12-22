@@ -43,10 +43,10 @@ export function PatientProfile() {
           fullName: displayName.trim(),
         });
         setIsEditing(false);
-        toast.success(t("profile_updated", "Profil mis à jour avec succès"));
+        toast.success(t("profile_page.profile_updated", "Profil mis à jour avec succès"));
       } catch (e) {
         console.error(e);
-        toast.error(t("profile_update_error", "Erreur lors de la mise à jour"));
+        toast.error(t("profile_page.profile_update_error", "Erreur lors de la mise à jour"));
       } finally {
         setUploading(false);
       }
@@ -66,10 +66,10 @@ export function PatientProfile() {
           photoURL: url,
           photoUrl: url,
         });
-        toast.success(t("photo_updated", "Photo de profil mise à jour"));
+        toast.success(t("profile_page.photo_updated", "Photo de profil mise à jour"));
       } catch (err: any) {
         console.error("Profile upload error", err);
-        toast.error(err.message || t("profile_upload_failed", "Échec du téléchargement de la photo."));
+        toast.error(err.message || t("profile_page.profile_upload_failed", "Échec du téléchargement de la photo."));
       } finally {
         setUploading(false);
       }
@@ -85,19 +85,19 @@ export function PatientProfile() {
     {
       icon: FileText,
       label: t("my_prescriptions", "Mes ordonnances"),
-      subtitle: "Ordonnances enregistrées",
+      subtitle: t("profile_page.my_prescriptions_sub", "Ordonnances enregistrées"),
       path: "/patient/prescriptions",
     },
     {
       icon: ShoppingBag,
-      label: "Mes commandes",
-      subtitle: "Historique & suivi en direct",
+      label: t("profile_page.my_orders", "Mes commandes"),
+      subtitle: t("profile_page.my_orders_sub", "Historique & suivi en direct"),
       path: "/patient/orders",
     },
     {
       icon: Clock,
-      label: t("medication_reminders", "Rappels de prises"),
-      subtitle: "Calendrier & alertes",
+      label: t("profile_page.reminders", "Rappels de prises"),
+      subtitle: t("profile_page.reminders_sub", "Calendrier & alertes"),
       path: "/patient/calendar",
     },
   ];
@@ -105,32 +105,32 @@ export function PatientProfile() {
   const settingRows = [
     {
       icon: User,
-      label: "Mon profil & coordonnées",
-      subtitle: "Adresse, quartier & identité",
+      label: t("profile_page.my_details", "Mon profil & coordonnées"),
+      subtitle: t("profile_page.my_details_sub", "Adresse, quartier & identité"),
       path: "/patient/profile/details",
     },
     {
       icon: CreditCard,
       label: t("payment_methods", "Moyens de paiement"),
-      subtitle: "Orange Money · MTN MoMo",
+      subtitle: t("profile_page.payment_methods_sub", "Orange Money · MTN MoMo"),
       path: "/patient/payment-methods",
     },
     {
       icon: Bell,
       label: t("notifications", "Notifications"),
-      subtitle: "Suivi de vos réservations",
+      subtitle: t("profile_page.notifications_sub", "Suivi de vos réservations"),
       path: "/patient/notifications",
     },
     {
       icon: Heart,
-      label: t("wishlist", "Favoris"),
-      subtitle: "Produits sauvegardés",
+      label: t("profile_page.wishlist", "Favoris"),
+      subtitle: t("profile_page.wishlist_sub", "Produits sauvegardés"),
       path: "/patient/wishlist",
     },
     {
       icon: Shield,
       label: t("privacy_security", "Confidentialité & sécurité"),
-      subtitle: "Protection des données",
+      subtitle: t("profile_page.privacy_sub", "Protection des données"),
       path: "/patient/privacy",
     },
   ];
@@ -142,13 +142,13 @@ export function PatientProfile() {
         <button
           type="button"
           onClick={() => navigate("/patient")}
-          aria-label="Retour"
+          aria-label={t("common.back", "Retour")}
           className="w-9 h-9 rounded-full bg-[#E7F1F1] dark:bg-[#0A3D3B] text-[#0A3D3B] dark:text-white flex items-center justify-center hover:bg-[#D7F1EA] transition"
         >
           <ArrowLeft size={18} />
         </button>
         <h1 className="font-bold text-[#0A3D3B] dark:text-white text-lg">
-          {t("profile", "Mon compte")}
+          {t("profile_page.title", "Mon compte")}
         </h1>
         <div className="w-9" />
       </div>
@@ -174,7 +174,7 @@ export function PatientProfile() {
               type="button"
               onClick={() => fileInputRef.current?.click()}
               disabled={uploading}
-              aria-label="Changer la photo"
+              aria-label={t("profile_page.change_photo", "Changer la photo")}
               className="absolute -bottom-0.5 -right-0.5 w-6 h-6 bg-white text-[#0E7673] rounded-full flex items-center justify-center border border-[#0E7673]/20 shadow-sm disabled:opacity-50"
             >
               {uploading ? <Loader2 size={11} className="animate-spin" /> : <Camera size={11} />}
@@ -204,13 +204,13 @@ export function PatientProfile() {
                   disabled={uploading}
                   className="bg-white text-[#0E7673] rounded-full px-3 py-1 text-xs font-bold shrink-0"
                 >
-                  OK
+                  {t("common.ok", "OK")}
                 </button>
               </div>
             ) : (
               <>
                 <h2 className="font-bold text-white text-base truncate">
-                  {auth.currentUser?.displayName || t("user", "Utilisateur")}
+                  {auth.currentUser?.displayName || t("common.user", "Utilisateur")}
                 </h2>
                 <p className="text-xs text-white/80 truncate">{auth.currentUser?.email}</p>
               </>
@@ -229,14 +229,14 @@ export function PatientProfile() {
             }}
             className="bg-white/15 hover:bg-white/25 text-white text-xs font-bold px-3.5 py-1.5 rounded-full transition shrink-0"
           >
-            {isEditing ? "Annuler" : "Modifier"}
+            {isEditing ? t("common.cancel", "Annuler") : t("common.edit", "Modifier")}
           </button>
         </div>
 
         {/* Section Ma santé */}
         <div>
           <h3 className="text-xs font-bold text-[#0A3D3B] dark:text-[#9FC8C7] mb-2.5 px-1">
-            Ma santé
+            {t("profile_page.section_health", "Ma santé")}
           </h3>
           <div className="space-y-2.5">
             {healthRows.map((row) => {
@@ -293,7 +293,7 @@ export function PatientProfile() {
         {/* Section Paramètres */}
         <div>
           <h3 className="text-xs font-bold text-[#0A3D3B] dark:text-[#9FC8C7] mb-2.5 px-1">
-            Paramètres
+            {t("profile_page.section_settings", "Paramètres")}
           </h3>
           <div className="space-y-2.5">
             {settingRows.map((row) => {
@@ -331,13 +331,13 @@ export function PatientProfile() {
                   {t("dark_mode", "Mode sombre")}
                 </p>
                 <p className="text-[11px] text-[#5C807F] dark:text-[#9FC8C7] mt-0.5">
-                  Thème teal profond
+                  {t("profile_page.dark_mode_sub", "Thème teal profond")}
                 </p>
               </div>
               <button
                 type="button"
                 onClick={toggleDarkMode}
-                aria-label="Basculer le mode sombre"
+                aria-label={t("profile_page.toggle_dark", "Basculer le mode sombre")}
                 className={`w-12 h-6 rounded-full transition-colors relative shrink-0 ${
                   isDarkMode ? "bg-[#38B794]" : "bg-[#CFE4E3]"
                 }`}

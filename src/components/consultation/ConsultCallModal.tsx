@@ -11,6 +11,7 @@ import {
 } from "lucide-react";
 import { supabase, addDoc, collection, db, serverTimestamp } from "../../lib/firebase";
 import toast from "react-hot-toast";
+import { useTranslation } from "react-i18next";
 
 export interface ConsultCallSession {
   roomId: string;
@@ -44,6 +45,7 @@ function formatDuration(seconds: number): string {
 }
 
 export function ConsultCallModal({ session, onClose }: ConsultCallModalProps) {
+  const { t } = useTranslation();
   const [status, setStatus] = useState<
     "connecting" | "ringing" | "connected" | "ended" | "error"
   >("connecting");
@@ -108,7 +110,7 @@ export function ConsultCallModal({ session, onClose }: ConsultCallModalProps) {
             // Fallback to audio-only if camera unavailable
             stream = await navigator.mediaDevices.getUserMedia({ audio: true });
             setIsCamOff(true);
-            toast("Caméra indisponible — appel en audio uniquement.");
+            toast(t("call_modal.camera_unavailable", "Caméra indisponible — appel en audio uniquement."));
           } else {
             throw mediaErr;
           }
@@ -225,7 +227,7 @@ export function ConsultCallModal({ session, onClose }: ConsultCallModalProps) {
           })
           .on("broadcast", { event: "hangup" }, () => {
             if (!cancelled) {
-              toast("Appel terminé.");
+              toast(t("call_modal.call_ended_toast", "Appel terminé."));
               setStatus("ended");
               cleanup();
               setTimeout(() => onClose(), 600);
@@ -245,11 +247,12 @@ export function ConsultCallModal({ session, onClose }: ConsultCallModalProps) {
                       : "incoming_audio_call",
                   title:
                     session.mode === "video"
-                      ? `Appel vidéo de ${session.callerName}`
-                      : `Appel audio de ${session.callerName}`,
-                  message: `Demande de consultation ${
-                    session.mode === "video" ? "vidéo" : "audio"
-                  } en direct.`,
+                      ? t("call_modal.incoming_video_title", "Appel vidéo de {{name}}", { name: session.callerName })
+                      : t("call_modal.incoming_audio_title", "Appel audio de {{name}}", { name: session.callerName }),
+                  message:
+                    session.mode === "video"
+                      ? t("call_modal.incoming_video_msg", "Demande de consultation vidéo en direct.")
+                      : t("call_modal.incoming_audio_msg", "Demande de consultation audio en direct."),
                   roomId: session.roomId,
                   callerId: session.callerId,
                   callerName: session.callerName,
@@ -277,8 +280,8 @@ export function ConsultCallModal({ session, onClose }: ConsultCallModalProps) {
           setStatus("error");
           setErrorMsg(
             err?.name === "NotAllowedError"
-              ? "Autorisez l'accès au microphone/caméra dans votre navigateur pour lancer l'appel."
-              : "Impossible de démarrer l'appel. Vérifiez votre micro ou caméra."
+              ? t("call_modal.permission_error", "Autorisez l'accès au microphone/caméra dans votre navigateur pour lancer l'appel.")
+              : t("call_modal.start_error", "Impossible de démarrer l'appel. Vérifiez votre micro ou caméra.")
           );
         }
       }
@@ -372,20 +375,20 @@ export function ConsultCallModal({ session, onClose }: ConsultCallModalProps) {
             )}
             <span>
               {session.mode === "video"
-                ? "Consultation vidéo"
-                : "Consultation audio"}
+                ? t("call_modal.video_consult", "Consultation vidéo")
+                : t("call_modal.audio_consult", "Consultation audio")}
             </span>
           </span>
           {session.fee && session.fee > 0 ? (
             <p className="text-[11px] text-[#9FC8C7] mt-1.5 font-medium">
-              Tarif : {Number(session.fee).toLocaleString()} XAF
+              {t("call_modal.rate_label", "Tarif")} : {Number(session.fee).toLocaleString()} XAF
             </p>
           ) : null}
         </div>
         <button
           type="button"
           onClick={handleHangup}
-          aria-label="Fermer"
+          aria-label={t("call_modal.close", "Fermer")}
           className="w-10 h-10 rounded-full bg-white/15 hover:bg-white/25 flex items-center justify-center transition"
         >
           <X size={18} />
@@ -419,11 +422,11 @@ export function ConsultCallModal({ session, onClose }: ConsultCallModalProps) {
         )}
 
         <p className="text-sm font-medium text-[#D7F1EA] mt-2">
-          {status === "ringing" && "Appel en cours..."}
-          {status === "connecting" && "Connexion en cours..."}
+          {status === "ringing" && t("call_modal.ringing", "Appel en cours...")}
+          {status === "connecting" && t("call_modal.connecting", "Connexion en cours...")}
           {status === "connected" && formatDuration(duration)}
-          {status === "ended" && "Appel terminé"}
-          {status === "error" && (errorMsg || "Erreur d'appel")}
+          {status === "ended" && t("call_modal.ended", "Appel terminé")}
+          {status === "error" && (errorMsg || t("call_modal.error", "Erreur d'appel"))}
         </p>
       </div>
 
@@ -445,7 +448,7 @@ export function ConsultCallModal({ session, onClose }: ConsultCallModalProps) {
         <button
           type="button"
           onClick={toggleMute}
-          aria-label={isMuted ? "Réactiver le micro" : "Couper le micro"}
+          aria-label={isMuted ? t("call_modal.unmute", "Réactiver le micro") : t("call_modal.mute", "Couper le micro")}
           className={`w-14 h-14 rounded-full flex items-center justify-center transition active:scale-95 ${
             isMuted
               ? "bg-white text-[#062625]"
@@ -459,7 +462,7 @@ export function ConsultCallModal({ session, onClose }: ConsultCallModalProps) {
           <button
             type="button"
             onClick={toggleCamera}
-            aria-label={isCamOff ? "Activer la caméra" : "Couper la caméra"}
+            aria-label={isCamOff ? t("call_modal.cam_on", "Activer la caméra") : t("call_modal.cam_off", "Couper la caméra")}
             className={`w-14 h-14 rounded-full flex items-center justify-center transition active:scale-95 ${
               isCamOff
                 ? "bg-white text-[#062625]"
@@ -473,7 +476,7 @@ export function ConsultCallModal({ session, onClose }: ConsultCallModalProps) {
         <button
           type="button"
           onClick={handleHangup}
-          aria-label="Raccrocher"
+          aria-label={t("call_modal.hangup", "Raccrocher")}
           className="w-16 h-16 rounded-full bg-red-500 hover:bg-red-600 text-white flex items-center justify-center shadow-xl active:scale-95 transition"
         >
           <PhoneOff size={26} />

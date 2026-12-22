@@ -1,6 +1,7 @@
 import React from 'react';
 import { Search, ShoppingBag, PackageCheck, Check } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
 
 export interface ThreeStepBarProps {
   activeStep: 1 | 2 | 3;
@@ -22,23 +23,24 @@ export function ThreeStepBar({
   className = '',
 }: ThreeStepBarProps) {
   const navigate = useNavigate();
+  const { t } = useTranslation();
 
   const steps = [
     {
       num: 1 as const,
-      label: 'Recherche',
+      label: t('three_step.step_1', 'Recherche'),
       icon: Search,
       onClick: () => navigate('/patient/search'),
     },
     {
       num: 2 as const,
-      label: 'Commander',
+      label: t('three_step.step_2', 'Commander'),
       icon: ShoppingBag,
       onClick: () => navigate(cartCount > 0 ? '/patient/cart' : '/patient/search'),
     },
     {
       num: 3 as const,
-      label: 'Recevoir',
+      label: t('three_step.step_3', 'Recevoir'),
       icon: PackageCheck,
       onClick: () => navigate(orderId ? `/patient/tracking/${orderId}` : '/patient/orders'),
     },
@@ -49,7 +51,7 @@ export function ThreeStepBar({
 
   return (
     <nav
-      aria-label="Parcours en 3 clics"
+      aria-label={t('three_step.aria_label', 'Parcours en 3 clics')}
       className={`w-full ${
         isInverse
           ? 'bg-white/15 border border-white/20 backdrop-blur-sm'

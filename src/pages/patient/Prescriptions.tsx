@@ -43,13 +43,13 @@ export function PatientPrescriptions() {
 
   const handleDelete = async (id: string, e: React.MouseEvent) => {
     e.stopPropagation();
-    if (window.confirm("Êtes-vous sûr de vouloir supprimer cette ordonnance ?")) {
+    if (window.confirm(t('rx_page.confirm_delete', "Êtes-vous sûr de vouloir supprimer cette ordonnance ?"))) {
       try {
         await deleteDoc(doc(db, 'prescriptions', id));
-        toast.success("Ordonnance supprimée de l'historique.");
+        toast.success(t('rx_page.deleted_toast', "Ordonnance supprimée de l'historique."));
       } catch (e) {
         console.error('Error deleting prescription:', e);
-        toast.error("Erreur lors de la suppression.");
+        toast.error(t('rx_page.delete_error', "Erreur lors de la suppression."));
       }
     }
     setActiveMenuId(null);
@@ -59,7 +59,7 @@ export function PatientPrescriptions() {
     if (e) e.stopPropagation();
     const items = p.items || [];
     if (items.length === 0) {
-      toast("Aucun médicament structuré dans cette ordonnance.", { icon: "ℹ️" });
+      toast(t('rx_page.no_structured_meds', "Aucun médicament structuré dans cette ordonnance."), { icon: "ℹ️" });
       return;
     }
 
@@ -69,7 +69,7 @@ export function PatientPrescriptions() {
         name: m.product_name || m.nom_medicament,
         price: m.price || 1500,
         pharmacyId: "pharm_default",
-        pharmacyName: m.pharmacy_name || "Pharmacie Partenaire",
+        pharmacyName: m.pharmacy_name || t('cart_page.partner_pharmacy', "Pharmacie Partenaire"),
         dosage: m.dosage,
         requiresPrescription: true,
         quantity: m.quantite || 1,
@@ -77,7 +77,7 @@ export function PatientPrescriptions() {
       });
     });
 
-    toast.success(`${items.length} médicament(s) ajouté(s) au panier !`);
+    toast.success(t('rx_page.added_to_cart', "{{count}} médicament(s) ajouté(s) au panier !", { count: items.length }));
     navigate("/patient/cart");
   };
 
@@ -123,10 +123,10 @@ export function PatientPrescriptions() {
             </button>
             <div>
               <h1 className="text-xl font-bold text-[#0A3D3B] dark:text-white">
-                Historique des Scans
+                {t('rx_page.title', 'Historique des Scans')}
               </h1>
               <p className="text-xs text-[#5C807F] dark:text-[#9FC8C7]">
-                Prescriptions & Ordonnances médicales
+                {t('rx_page.subtitle', 'Prescriptions & Ordonnances médicales')}
               </p>
             </div>
           </div>
@@ -136,7 +136,7 @@ export function PatientPrescriptions() {
             className="px-4 py-2 bg-[#0E7673] hover:bg-[#0A5A58] text-white rounded-full text-xs font-bold shadow-md flex items-center gap-1.5 transition active:scale-95"
           >
             <Sparkles size={14} className="text-[#38B794]" />
-            Nouveau Scan
+            {t('rx_page.new_scan', 'Nouveau Scan')}
           </button>
         </div>
 
@@ -145,7 +145,7 @@ export function PatientPrescriptions() {
           <Search size={16} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[#5C807F] dark:text-[#9FC8C7]" />
           <input
             type="text"
-            placeholder="Rechercher par médicament ou nom d'ordonnance..."
+            placeholder={t('rx_page.search_placeholder', "Rechercher par médicament ou nom d'ordonnance...")}
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             className="w-full pl-10 pr-4 py-2.5 bg-[#F5FAFA] dark:bg-[#062625] rounded-full text-xs text-[#0A3D3B] dark:text-white placeholder-[#5C807F] dark:placeholder-[#9FC8C7] outline-none border border-[#CFE4E3] dark:border-[#145250] focus:border-[#0E7673] transition"
@@ -162,7 +162,7 @@ export function PatientPrescriptions() {
                 : "bg-[#E7F1F1] dark:bg-[#062625] text-[#5C807F] dark:text-[#9FC8C7] border border-[#CFE4E3] dark:border-[#145250] hover:bg-[#D7F1EA]"
             }`}
           >
-            Tous les scans ({prescriptions.length})
+            {t('rx_page.all_scans', 'Tous les scans ({{count}})', { count: prescriptions.length })}
           </button>
           <button
             onClick={() => setActiveTab("today")}
@@ -172,7 +172,7 @@ export function PatientPrescriptions() {
                 : "bg-[#E7F1F1] dark:bg-[#062625] text-[#5C807F] dark:text-[#9FC8C7] border border-[#CFE4E3] dark:border-[#145250] hover:bg-[#D7F1EA]"
             }`}
           >
-            Aujourd'hui
+            {t('rx_page.today', "Aujourd'hui")}
           </button>
         </div>
       </header>
@@ -185,16 +185,16 @@ export function PatientPrescriptions() {
           <div className="text-center py-20 bg-white dark:bg-[#0A3D3B] rounded-3xl border border-dashed border-[#CFE4E3] dark:border-[#145250] p-8 shadow-sm">
             <FileText size={48} className="mx-auto text-[#CFE4E3] dark:text-[#145250] mb-3" />
             <h3 className="font-bold text-base text-[#0A3D3B] dark:text-white">
-              Aucune ordonnance trouvée
+              {t('rx_page.empty_title', 'Aucune ordonnance trouvée')}
             </h3>
             <p className="text-xs text-[#5C807F] dark:text-[#9FC8C7] mt-1 max-w-sm mx-auto">
-              Scannez une ordonnance avec la caméra pour que l'IA extrait instantanément vos médicaments.
+              {t('rx_page.empty_desc', "Scannez une ordonnance avec la caméra pour que l'IA extrait instantanément vos médicaments.")}
             </p>
             <button
               onClick={() => navigate("/patient/smart-scanner")}
               className="mt-5 px-6 py-3 bg-[#0E7673] hover:bg-[#0A5A58] text-white rounded-full text-xs font-bold shadow-md transition"
             >
-              Lancer le Scanner IA
+              {t('rx_page.launch_scanner', 'Lancer le Scanner IA')}
             </button>
           </div>
         ) : (
@@ -226,17 +226,17 @@ export function PatientPrescriptions() {
 
                       <div>
                         <h3 className="font-bold text-[#0A3D3B] dark:text-white text-sm">
-                          {p.fileName || "Ordonnance Médicale"}
+                          {p.fileName || t('rx_page.default_rx_name', 'Ordonnance Médicale')}
                         </h3>
                         <p className="text-xs text-[#5C807F] dark:text-[#9FC8C7] flex items-center gap-1 mt-0.5">
                           <Clock size={12} />
-                          {dateObj ? dateObj.toLocaleDateString("fr-FR", {
+                          {dateObj ? dateObj.toLocaleDateString(t('locale_code', 'fr-FR'), {
                             day: "numeric",
                             month: "short",
                             year: "numeric",
                             hour: "2-digit",
                             minute: "2-digit"
-                          }) : "Récemment"}
+                          }) : t('rx_page.recently', 'Récemment')}
                         </p>
                       </div>
                     </div>
@@ -247,7 +247,7 @@ export function PatientPrescriptions() {
                           ? 'bg-[#D7F1EA] text-[#0A3D3B] dark:bg-[#0E4A47] dark:text-[#38B794]' 
                           : 'bg-[#E7F1F1] text-[#0E7673] dark:bg-[#062625] dark:text-[#D7F1EA]'
                       }`}>
-                        {p.status === 'approved' ? 'Validée DPML' : 'Analysée IA'}
+                        {p.status === 'approved' ? t('rx_page.status_approved', 'Validée DPML') : t('rx_page.status_analyzed', 'Analysée IA')}
                       </span>
 
                       {/* Menu More */}
@@ -272,14 +272,14 @@ export function PatientPrescriptions() {
                                 }}
                                 className="w-full text-left px-4 py-2.5 text-xs text-[#0A3D3B] dark:text-[#D7F1EA] hover:bg-[#F5FAFA] dark:hover:bg-[#0E4A47] flex items-center gap-2 font-medium"
                               >
-                                <Eye size={14} /> Voir l'original
+                                <Eye size={14} /> {t('rx_page.view_original', "Voir l'original")}
                               </button>
                             )}
                             <button
                               onClick={(e) => handleDelete(p.id, e)}
                               className="w-full text-left px-4 py-2.5 text-xs text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/30 flex items-center gap-2 font-medium border-t border-[#CFE4E3] dark:border-[#145250]"
                             >
-                              <Trash2 size={14} /> Supprimer
+                              <Trash2 size={14} /> {t('rx_page.delete', 'Supprimer')}
                             </button>
                           </div>
                         )}
@@ -291,7 +291,7 @@ export function PatientPrescriptions() {
                   {meds.length > 0 && (
                     <div className="bg-[#F5FAFA] dark:bg-[#062625] rounded-2xl p-3 border border-[#CFE4E3] dark:border-[#145250]">
                       <p className="text-[11px] font-bold text-[#5C807F] dark:text-[#9FC8C7] mb-2">
-                        {meds.length} Médicament(s) identifié(s) :
+                        {t('rx_page.meds_identified', '{{count}} Médicament(s) identifié(s) :', { count: meds.length })}
                       </p>
                       <div className="flex flex-wrap gap-1.5">
                         {meds.map((m: any, idx: number) => (
@@ -318,7 +318,7 @@ export function PatientPrescriptions() {
                         className="text-xs text-[#0E7673] dark:text-[#38B794] font-bold hover:underline flex items-center gap-1"
                       >
                         <Eye size={13} />
-                        Afficher ordonnance
+                        {t('rx_page.show_rx', 'Afficher ordonnance')}
                       </button>
                     )}
 
@@ -328,7 +328,7 @@ export function PatientPrescriptions() {
                         className="ml-auto px-4 py-2 bg-[#0E7673] hover:bg-[#0A5A58] text-white rounded-full text-xs font-bold flex items-center gap-1.5 shadow-sm transition active:scale-95"
                       >
                         <ShoppingCart size={13} />
-                        Commander les médicaments
+                        {t('rx_page.order_meds', 'Commander les médicaments')}
                       </button>
                     )}
                   </div>

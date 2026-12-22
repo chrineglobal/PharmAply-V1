@@ -66,7 +66,7 @@ interface PharmacySummary {
 
 export function SmartScanner() {
   const navigate = useNavigate();
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const { addToCart } = useCart();
   const { user } = useAuth();
 
@@ -215,7 +215,7 @@ export function SmartScanner() {
           });
           setIsTorchOn(nextTorch);
         } else {
-          toast("Lampe torche non supportée sur cet appareil", { icon: "💡" });
+          toast(t("scanner_page.torch_unsupported"), { icon: "💡" });
         }
       } catch (err) {
         console.warn("Torch error:", err);
@@ -266,7 +266,7 @@ export function SmartScanner() {
     if (!file) return;
 
     if (!file.type.startsWith("image/") && file.type !== "application/pdf") {
-      toast.error("Veuillez choisir une image ou un PDF de votre ordonnance.");
+      toast.error(t("scanner_page.file_error"));
       return;
     }
 
@@ -323,7 +323,7 @@ export function SmartScanner() {
       const data = await response.json();
 
       if (!response.ok || !data.success) {
-        throw new Error(data.error || "L'IA n'a pas pu identifier les médicaments.");
+        throw new Error(data.error || t("scanner_page.ai_fail"));
       }
 
       setScanProgress(100);
@@ -390,13 +390,13 @@ export function SmartScanner() {
       }
 
       setStep("review");
-      toast.success(`${formattedItems.length} médicament(s) identifié(s) avec succès !`);
+      toast.success(t("scanner_page.scan_success", { count: formattedItems.length }));
     } catch (error: any) {
       console.error("Erreur de scan :", error);
       const raw = String(error?.message || error || "");
-      let msg = "Erreur lors de l'analyse de l'ordonnance.";
+      let msg = t("scanner_page.scan_error");
       if (raw.includes("429") || raw.includes("quota") || raw.includes("RESOURCE_EXHAUSTED")) {
-        msg = "Le service d'analyse IA est temporairement très sollicité. Veuillez réessayer dans un instant ou ajouter vos médicaments directement.";
+        msg = t("scanner_page.scan_quota");
       } else if (!raw.includes("{") && raw.length < 160) {
         msg = raw;
       }
@@ -429,14 +429,14 @@ export function SmartScanner() {
 
   const removeItem = (id: string) => {
     setItems((prev) => prev.filter((it) => it.id !== id));
-    toast.success("Médicament retiré.");
+    toast.success(t("scanner_page.item_removed"));
   };
 
   // 7. Ajout des médicaments au panier
   const handleAddAllToCart = () => {
     const validItems = items.filter((it) => it.selected && it.matched && it.product);
     if (validItems.length === 0) {
-      toast.error("Aucun médicament disponible sélectionné.");
+      toast.error(t("scanner_page.no_item_selected"));
       return;
     }
 
@@ -456,7 +456,7 @@ export function SmartScanner() {
       });
     });
 
-    toast.success(`${validItems.length} médicament(s) ajouté(s) au panier !`);
+    toast.success(t("scanner_page.added_to_cart", { count: validItems.length }));
     navigate("/patient/cart");
   };
 
@@ -513,7 +513,7 @@ export function SmartScanner() {
               <ArrowLeft size={20} />
             </button>
             <h1 className="font-bold text-[#0A3D3B] dark:text-white text-base">
-              {activeTab === "history" ? "Historique des Ordonnances" : "Résultats de l'Analyse"}
+              {activeTab === "history" ? t("scanner_page.header_history") : t("scanner_page.header_review")}
             </h1>
           </div>
 
@@ -526,7 +526,7 @@ export function SmartScanner() {
               className="px-4 py-2 rounded-full text-xs font-bold bg-[#0E7673] hover:bg-[#0A5A58] text-white flex items-center gap-1.5 shadow-sm transition"
             >
               <Camera size={14} />
-              Scanner
+              {t("scanner_page.btn_scan")}
             </button>
           ) : (
             <button
@@ -538,7 +538,7 @@ export function SmartScanner() {
               className="px-4 py-2 rounded-full text-xs font-bold bg-[#F5FAFA] dark:bg-[#062625] border border-[#CFE4E3] dark:border-[#145250] text-[#0A3D3B] dark:text-[#D7F1EA] flex items-center gap-1.5 hover:bg-[#D7F1EA] dark:hover:bg-[#0E4A47] transition"
             >
               <RefreshCw size={13} />
-              Re-scanner
+              {t("scanner_page.btn_rescan")}
             </button>
           )}
         </header>
@@ -552,7 +552,7 @@ export function SmartScanner() {
           <div className="flex items-center justify-between flex-wrap gap-2">
             <h2 className="text-base font-bold text-[#0A3D3B] dark:text-white flex items-center gap-2">
               <FileText size={18} className="text-[#0E7673] dark:text-[#38B794]" />
-              Historique des Ordonnances Scannées
+              {t("scanner_page.history_title")}
             </h2>
             <div className="flex items-center gap-1 bg-white dark:bg-[#0A3D3B] p-1 rounded-full border border-[#CFE4E3] dark:border-[#145250]">
               <button
@@ -561,7 +561,7 @@ export function SmartScanner() {
                   historyFilter === "today" ? "bg-[#0E7673] text-white" : "text-[#5C807F] dark:text-[#9FC8C7]"
                 }`}
               >
-                Aujourd'hui
+                {t("scanner_page.filter_today")}
               </button>
               <button
                 onClick={() => setHistoryFilter("all")}
@@ -569,7 +569,7 @@ export function SmartScanner() {
                   historyFilter === "all" ? "bg-[#0E7673] text-white" : "text-[#5C807F] dark:text-[#9FC8C7]"
                 }`}
               >
-                Tous ({historyList.length})
+                {t("scanner_page.filter_all", { count: historyList.length })}
               </button>
             </div>
           </div>
@@ -577,15 +577,15 @@ export function SmartScanner() {
           {filteredHistory.length === 0 ? (
             <div className="py-20 text-center text-[#5C807F] dark:text-[#9FC8C7] bg-white dark:bg-[#0A3D3B] rounded-3xl border border-dashed border-[#CFE4E3] dark:border-[#145250]">
               <FileText size={48} className="mx-auto text-[#9FC8C7] dark:text-[#5C807F] mb-3" />
-              <p className="font-bold text-sm text-[#0A3D3B] dark:text-white">Aucun scan d'ordonnance enregistré</p>
+              <p className="font-bold text-sm text-[#0A3D3B] dark:text-white">{t("scanner_page.empty_title")}</p>
               <p className="text-xs text-[#5C807F] dark:text-[#9FC8C7] mt-1 max-w-xs mx-auto">
-                Vos ordonnances analysées par l'IA apparaîtront ici avec les médicaments extraits.
+                {t("scanner_page.empty_desc")}
               </p>
               <button
                 onClick={() => setActiveTab("scanner")}
                 className="mt-5 px-5 py-2.5 bg-[#0E7673] hover:bg-[#0A5A58] text-white rounded-full text-xs font-bold shadow-md transition"
               >
-                Scanner une ordonnance maintenant
+                {t("scanner_page.empty_cta")}
               </button>
             </div>
           ) : (
@@ -612,17 +612,17 @@ export function SmartScanner() {
                         </div>
                         <div className="flex-1 min-w-0">
                           <p className="font-bold text-[#0A3D3B] dark:text-white text-[15px] truncate block w-full">
-                            {item.fileName || "Ordonnance Médicale"}
+                            {item.fileName || t("scanner_page.default_doc")}
                           </p>
                           <p className="text-[12px] text-[#5C807F] dark:text-[#9FC8C7] flex items-center gap-1 mt-0.5">
                             <Clock size={12} />
-                            {dateObj ? dateObj.toLocaleDateString("fr-FR", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }) : "Récemment"}
+                            {dateObj ? dateObj.toLocaleDateString(i18n.language?.startsWith("ar") ? "ar-MA" : i18n.language?.startsWith("en") ? "en-US" : "fr-FR", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }) : t("scanner_page.recently")}
                           </p>
                         </div>
                       </div>
 
                       <span className="px-2.5 py-1 rounded-full text-[9px] sm:text-[10px] font-bold uppercase tracking-wider shrink-0 bg-[#D7F1EA] dark:bg-[#0E4A47] text-[#0A3D3B] dark:text-[#D7F1EA] border border-[#CFE4E3] dark:border-[#145250] max-w-[110px] sm:max-w-none text-center leading-tight">
-                        {(item.status || "Validé IA").replace('_', ' ')}
+                        {(item.status || t("scanner_page.validated_ai")).replace('_', ' ')}
                       </span>
                     </div>
 
@@ -630,7 +630,7 @@ export function SmartScanner() {
                     {meds.length > 0 && (
                       <div className="bg-[#F5FAFA] dark:bg-[#062625] rounded-xl p-3 border border-[#CFE4E3] dark:border-[#145250]">
                         <p className="text-[12px] font-bold text-[#5C807F] dark:text-[#9FC8C7] mb-2">
-                          {meds.length} Médicament(s) prescrit(s)
+                          {t("scanner_page.prescribed_count", { count: meds.length })}
                         </p>
                         <div className="flex flex-wrap gap-2">
                           {meds.map((m: any, idx: number) => (
@@ -652,7 +652,7 @@ export function SmartScanner() {
                           onClick={() => window.open(item.fileUrl, "_blank")}
                           className="text-[13px] text-[#0E7673] dark:text-[#38B794] font-bold hover:opacity-80 flex items-center gap-1.5 px-2"
                         >
-                          <Eye size={14} /> Voir doc.
+                          <Eye size={14} /> {t("scanner_page.view_doc")}
                         </button>
                       )}
                       <button
@@ -664,21 +664,21 @@ export function SmartScanner() {
                                 name: m.product_name || m.nom_medicament,
                                 price: m.price || 1500,
                                 pharmacyId: "pharm_default",
-                                pharmacyName: m.pharmacy_name || "Pharmacie Partenaire",
+                                pharmacyName: m.pharmacy_name || t("tracking_page.partner_pharmacy"),
                                 dosage: m.dosage,
                                 requiresPrescription: true,
                                 quantity: m.quantite || 1,
                                 prescriptionImage: item.fileUrl || undefined
                               });
                             });
-                            toast.success("Médicaments ajoutés au panier !");
+                            toast.success(t("scanner_page.added_to_cart", { count: meds.length }));
                             navigate("/patient/cart");
                           }
                         }}
                         className="ml-auto px-4 py-2 bg-[#0E7673] hover:bg-[#0A5A58] text-white rounded-full text-xs font-bold flex items-center gap-1.5 shadow-sm transition"
                       >
                         <ShoppingCart size={13} />
-                        Commander ces médicaments
+                        {t("scanner_page.order_meds")}
                       </button>
                     </div>
                   </div>
@@ -710,13 +710,13 @@ export function SmartScanner() {
             ) : (
               <div className="text-center p-8 text-[#9FC8C7]">
                 <Camera size={48} className="mx-auto mb-2 opacity-70 text-[#38B794]" />
-                <p className="text-sm text-white/90">Caméra inactive ou en attente d'autorisation</p>
+                <p className="text-sm text-white/90">{t("scanner_page.camera_inactive")}</p>
                 <button
                   onClick={() => startCamera(facingMode)}
                   className="mt-4 px-5 py-2.5 bg-[#0E7673] hover:bg-[#0A5A58] text-white rounded-full text-xs font-bold shadow-lg transition active:scale-95 flex items-center gap-2 mx-auto"
                 >
                   <Camera size={15} />
-                  Activer la caméra
+                  {t("scanner_page.enable_camera")}
                 </button>
               </div>
             )}
@@ -740,7 +740,7 @@ export function SmartScanner() {
               {/* Texte au centre du viseur */}
               <div className="absolute inset-x-0 bottom-6 text-center">
                 <span className="bg-[#062625]/80 backdrop-blur-md text-white text-[11px] font-bold px-3.5 py-1.5 rounded-full border border-white/25">
-                  Alignez l'ordonnance dans le cadre
+                  {t("scanner_page.align_frame")}
                 </span>
               </div>
             </div>
@@ -795,7 +795,7 @@ export function SmartScanner() {
               <div className="w-12 h-12 rounded-full bg-[#0A3D3B]/85 border border-white/25 backdrop-blur-md flex items-center justify-center group-hover:bg-[#0E7673] transition">
                 <Upload size={20} className="text-white" />
               </div>
-              <span className="text-[11px] font-semibold text-white/90">Importer</span>
+              <span className="text-[11px] font-semibold text-white/90">{t("scanner_page.import")}</span>
             </button>
 
             {/* Bouton Déclencheur Principal Shutter */}
@@ -816,7 +816,7 @@ export function SmartScanner() {
               <div className="w-12 h-12 rounded-full bg-[#0A3D3B]/85 border border-white/25 backdrop-blur-md flex items-center justify-center group-hover:bg-[#0E7673] transition">
                 <History size={20} className="text-white" />
               </div>
-              <span className="text-[11px] font-semibold text-white/90">Historique</span>
+              <span className="text-[11px] font-semibold text-white/90">{t("scanner_page.history")}</span>
             </button>
           </div>
         </div>
@@ -843,10 +843,10 @@ export function SmartScanner() {
             <div>
               <h2 className="text-xl font-bold text-[#0A3D3B] dark:text-white flex items-center justify-center gap-2">
                 <Sparkles size={20} className="text-[#0E7673] dark:text-[#38B794] animate-spin" />
-                Déchiffrage de l'ordonnance...
+                {t("scanner_page.analyzing_title")}
               </h2>
               <p className="text-xs text-[#5C807F] dark:text-[#9FC8C7] mt-1">
-                L'IA extrait les molécules, dosages et recherche les stocks en temps réel.
+                {t("scanner_page.analyzing_desc")}
               </p>
             </div>
 
@@ -858,7 +858,7 @@ export function SmartScanner() {
               ></div>
             </div>
             <p className="text-[11px] text-[#0E7673] dark:text-[#38B794] font-bold tracking-widest uppercase">
-              {scanProgress}% — {analysisPhase === 1 ? "Lecture OCR Multimodale" : analysisPhase === 2 ? "Extraction des Molécules DCI" : "Recherche des Pharmacies"}
+              {scanProgress}% — {analysisPhase === 1 ? t("scanner_page.phase_1") : analysisPhase === 2 ? t("scanner_page.phase_2") : t("scanner_page.phase_3")}
             </p>
           </div>
         </div>
@@ -873,13 +873,13 @@ export function SmartScanner() {
           <div className="bg-[#0E7673] text-white rounded-3xl p-5 shadow-md border border-[#145250] flex items-center justify-between gap-3">
             <div>
               <span className="bg-[#D7F1EA] text-[#0A3D3B] text-[10px] font-extrabold uppercase px-2.5 py-0.5 rounded-full">
-                Analyse Terminée
+                {t("scanner_page.badge_done")}
               </span>
               <h2 className="text-lg font-bold text-white mt-1.5">
-                {items.length} Médicament(s) Détecté(s)
+                {t("scanner_page.detected_title", { count: items.length })}
               </h2>
               <p className="text-xs text-[#D7F1EA] mt-0.5">
-                Vérifiez les posologies et confirmez votre commande.
+                {t("scanner_page.detected_desc")}
               </p>
             </div>
 
@@ -892,7 +892,7 @@ export function SmartScanner() {
               className="px-3.5 py-2 bg-white/15 hover:bg-white/25 text-white rounded-full text-xs font-bold flex items-center gap-1.5 border border-white/25 transition shrink-0"
             >
               <RefreshCw size={13} />
-              Re-scanner
+              {t("scanner_page.btn_rescan")}
             </button>
           </div>
 
@@ -944,7 +944,7 @@ export function SmartScanner() {
                         {/* Posologie manuscrite déchiffrée */}
                         {item.detected.posologie && (
                           <p className="text-xs text-[#0E7673] dark:text-[#38B794] font-semibold mt-1">
-                            Posologie : {item.detected.posologie}
+                            {t("scanner_page.dosage_label")} {item.detected.posologie}
                           </p>
                         )}
 
@@ -957,7 +957,7 @@ export function SmartScanner() {
                                 {prod?.pharmacy_name}
                               </span>
                               <span className="text-[#5C807F] dark:text-[#9FC8C7] text-[11px]">
-                                à {prod?.distance_km} km
+                                {t("scanner_page.distance_km", { km: prod?.distance_km })}
                               </span>
                             </div>
 
@@ -966,14 +966,14 @@ export function SmartScanner() {
                                 {formatCurrency((prod?.price || 1500) * item.selectedQuantity)}
                               </span>
                               <span className="text-[11px] font-bold text-[#0A3D3B] dark:text-[#38B794] bg-[#D7F1EA] dark:bg-[#0E4A47] px-2.5 py-0.5 rounded-full border border-[#CFE4E3] dark:border-[#145250]">
-                                En stock ({prod?.stock} dispo)
+                                {t("scanner_page.in_stock_count", { count: prod?.stock })}
                               </span>
                             </div>
                           </div>
                         ) : (
                           <div className="mt-2 text-xs text-amber-800 dark:text-amber-300 bg-amber-50 dark:bg-amber-950/40 p-2 rounded-xl border border-amber-200 dark:border-amber-800 flex items-center gap-2">
                             <AlertCircle size={14} className="shrink-0" />
-                            <span>Sur commande auprès des officines partenaires</span>
+                            <span>{t("scanner_page.on_order")}</span>
                           </div>
                         )}
                       </div>
@@ -1013,7 +1013,7 @@ export function SmartScanner() {
           <div className="max-w-xl mx-auto flex items-center justify-between gap-4">
             <div>
               <p className="text-[11px] text-[#5C807F] dark:text-[#9FC8C7] uppercase font-bold tracking-wider">
-                Total Estimé ({selectedItemsList.length} articles)
+                {t("scanner_page.total_estimated", { count: selectedItemsList.length })}
               </p>
               <p className="text-xl font-bold text-[#0A3D3B] dark:text-white">
                 {formatCurrency(grandTotal)}
@@ -1025,7 +1025,7 @@ export function SmartScanner() {
               className="px-6 py-3.5 bg-[#0E7673] hover:bg-[#0A5A58] text-white rounded-full font-bold text-sm shadow-lg flex items-center gap-2 active:scale-95 transition"
             >
               <ShoppingCart size={18} />
-              Commander Maintenant
+              {t("scanner_page.order_now")}
             </button>
           </div>
         </div>

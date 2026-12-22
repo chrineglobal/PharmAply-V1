@@ -56,7 +56,7 @@ export function PatientPaymentMethods() {
            <button onClick={() => navigate(-1)} className="p-2 -ml-2 text-white border border-white/20 rounded-full bg-white/15 shadow-sm hover:bg-white/25 transition">
               <ArrowLeft size={20} />
            </button>
-           <h1 className="font-bold text-white text-xl">{t('wallet_payments', 'Paiements & Historique')}</h1>
+           <h1 className="font-bold text-white text-xl">{t('payment_methods_page.title', 'Paiements & Historique')}</h1>
          </div>
       </div>
 
@@ -72,7 +72,7 @@ export function PatientPaymentMethods() {
                 <div className="w-10 h-10 bg-white/15 rounded-xl flex items-center justify-center backdrop-blur-sm">
                   <Wallet size={20} className="text-white" />
                 </div>
-                <h2 className="font-bold text-lg tracking-tight">Moyens de Paiement</h2>
+                <h2 className="font-bold text-lg tracking-tight">{t('payment_methods_page.card_title', 'Moyens de Paiement')}</h2>
               </div>
               
               <div className="bg-white/10 border border-white/20 rounded-2xl p-4 flex items-center justify-between mb-4">
@@ -81,17 +81,17 @@ export function PatientPaymentMethods() {
                        <Smartphone size={24} />
                     </div>
                     <div>
-                       <p className="font-bold text-sm">Mobile Money via Fapshi</p>
-                       <p className="text-xs text-[#D7F1EA] mt-0.5">Orange Money / MTN / Cartes</p>
+                       <p className="font-bold text-sm">{t('payment_methods_page.momo_via', 'Mobile Money via Fapshi')}</p>
+                       <p className="text-xs text-[#D7F1EA] mt-0.5">{t('payment_methods_page.momo_sub', 'Orange Money / MTN / Cartes')}</p>
                     </div>
                  </div>
                  <div className="px-3 py-1 bg-[#38B794] text-[#0A3D3B] rounded-full text-[10px] font-bold">
-                    Actif par défaut
+                    {t('payment_methods_page.default_active', 'Actif par défaut')}
                  </div>
               </div>
 
               <p className="text-xs text-[#D7F1EA]/90 leading-relaxed">
-                Les paiements par Mobile Money sont gérés de manière sécurisée par l'API Fapshi. Aucune information bancaire n'est stockée sur nos serveurs.
+                {t('payment_methods_page.security_note', "Les paiements par Mobile Money sont gérés de manière sécurisée par l'API Fapshi. Aucune information bancaire n'est stockée sur nos serveurs.")}
               </p>
             </div>
          </div>
@@ -101,7 +101,7 @@ export function PatientPaymentMethods() {
             <div className="flex items-center justify-between mb-4">
                <h3 className="font-bold text-[#0A3D3B] dark:text-white flex items-center gap-2">
                  <FileText size={18} className="text-[#0E7673] dark:text-[#38B794]" />
-                 Historique des Transactions
+                 {t('payment_methods_page.history_title', 'Historique des Transactions')}
                </h3>
             </div>
 
@@ -127,7 +127,7 @@ export function PatientPaymentMethods() {
                           <p className={`font-bold text-sm ${tx.type === 'credit' ? 'text-[#0E7673] dark:text-[#38B794]' : 'text-[#0A3D3B] dark:text-white'}`}>
                              {tx.type === 'credit' ? '+' : '-'}{formatCurrency(tx.amount)}
                           </p>
-                          {tx.reference && <p className="text-[10px] text-[#5C807F] dark:text-[#9FC8C7] mt-0.5">Réf: {tx.reference.substring(0,8)}</p>}
+                          {tx.reference && <p className="text-[10px] text-[#5C807F] dark:text-[#9FC8C7] mt-0.5">{t('payment_methods_page.ref', 'Réf')}: {tx.reference.substring(0,8)}</p>}
                        </div>
                     </div>
                  ))}
@@ -137,8 +137,8 @@ export function PatientPaymentMethods() {
                   <div className="w-16 h-16 bg-[#E7F1F1] dark:bg-[#062625] rounded-full flex items-center justify-center mb-4 text-[#0E7673] dark:text-[#38B794]">
                      <FileText size={24} />
                   </div>
-                  <h3 className="font-bold text-[#0A3D3B] dark:text-white text-sm mb-1">Aucune transaction</h3>
-                  <p className="text-xs text-[#5C807F] dark:text-[#9FC8C7] max-w-[200px]">Vous n'avez pas encore effectué de paiement via l'application.</p>
+                  <h3 className="font-bold text-[#0A3D3B] dark:text-white text-sm mb-1">{t('payment_methods_page.empty_title', 'Aucune transaction')}</h3>
+                  <p className="text-xs text-[#5C807F] dark:text-[#9FC8C7] max-w-[200px]">{t('payment_methods_page.empty_desc', "Vous n'avez pas encore effectué de paiement via l'application.")}</p>
               </div>
             )}
          </div>

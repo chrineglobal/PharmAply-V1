@@ -277,7 +277,7 @@ export function PatientHome() {
           <button
             type="button"
             onClick={() => navigate('/patient/cart')}
-            aria-label="Panier"
+            aria-label={t('cart.title', 'Panier')}
             className="relative w-10 h-10 bg-white dark:bg-[#0A3D3B] hover:bg-[#E7F1F1] dark:hover:bg-[#0E4A47] rounded-full flex items-center justify-center border border-[#CFE4E3] dark:border-[#145250] text-[#0A3D3B] dark:text-white transition-colors shadow-sm"
           >
             <ShoppingCart size={18} />

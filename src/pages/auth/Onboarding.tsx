@@ -5,6 +5,7 @@ import {
   signInWithPopup,
   signInWithEmailAndPassword,
   createUserWithEmailAndPassword,
+  signOut,
   auth,
   googleProvider,
   db,
@@ -32,32 +33,38 @@ import { DarkModeToggle } from "../../components/DarkModeToggle";
 import { PharmAplyLogo } from "../../components/common/PharmAplyLogo";
 
 import onboardingDoctor from "../../assets/images/onboarding_doctor_1797869984880.jpg";
-import onboardingPills from "../../assets/images/onboarding_pills_3d_1797869986087.jpg";
-import onboardingDelivery from "../../assets/images/onboarding_delivery_1797869987744.jpg";
+import onboardingPills from "../../assets/images/onboarding_pills_figma_1797878284948.jpg";
+import onboardingDelivery from "../../assets/images/onboarding_delivery_african_1797878283258.jpg";
 
 const ONBOARDING_SLIDES = [
   {
     id: 1,
     image: onboardingDoctor,
     bg: "#FFFFFF",
-    title: "Votre santé,\nnotre priorité",
-    subtitle: "Des pharmacies de confiance à portée de main, partout au Cameroun.",
+    titleKey: "onboarding.slide_1_title",
+    titleFallback: "Votre santé,\nnotre priorité",
+    subtitleKey: "onboarding.slide_1_subtitle",
+    subtitleFallback: "Des pharmacies de confiance à portée de main, partout au Cameroun.",
     lightHeader: true,
   },
   {
     id: 2,
     image: onboardingPills,
-    bg: "#A4CEE2",
-    title: "Des médicaments\ncertifiés",
-    subtitle: "Recherchez un produit, comparez la disponibilité et réservez en un clic.",
+    bg: "#8FC9E2",
+    titleKey: "onboarding.slide_2_title",
+    titleFallback: "Des médicaments\ncertifiés",
+    subtitleKey: "onboarding.slide_2_subtitle",
+    subtitleFallback: "Recherchez un produit, comparez la disponibilité et réservez en un clic.",
     lightHeader: false,
   },
   {
     id: 3,
     image: onboardingDelivery,
-    bg: "#AED4E6",
-    title: "La livraison\njusqu'à vous",
-    subtitle: "Retrait rapide en officine ou livraison suivie directement chez vous.",
+    bg: "#A4D3EA",
+    titleKey: "onboarding.slide_3_title",
+    titleFallback: "La livraison\njusqu'à vous",
+    subtitleKey: "onboarding.slide_3_subtitle",
+    subtitleFallback: "Retrait rapide en officine ou livraison suivie directement chez vous.",
     lightHeader: false,
   },
 ];
@@ -65,7 +72,7 @@ const ONBOARDING_SLIDES = [
 export function Onboarding() {
   const navigate = useNavigate();
   const { t, i18n } = useTranslation();
-  const { user, role, loading: authLoading } = useAuth();
+  const { user, role, loading: authLoading, refreshUser } = useAuth();
   const [step, setStep] = useState(0);
   const [loading, setLoading] = useState(false);
   const [errorText, setErrorText] = useState("");
@@ -116,10 +123,10 @@ export function Onboarding() {
     setErrorText("");
     try {
       await signInWithPopup(auth, googleProvider);
-      toast.success(t("login_redirect", "Redirection vers Google..."));
+      toast.success(t("onboarding.google_redirect", "Redirection vers Google..."));
     } catch (error: any) {
       console.error("Google sign-in error:", error);
-      const msg = error?.message || "Connexion Google impossible.";
+      const msg = error?.message || t("onboarding.google_error", "Connexion Google impossible.");
       toast.error(msg);
       setErrorText(msg);
     } finally {
@@ -142,7 +149,7 @@ export function Onboarding() {
       return;
     }
     if (authMode === "signup" && password !== confirmPassword) {
-      const msg = "Les mots de passe ne correspondent pas.";
+      const msg = t("onboarding.passwords_mismatch", "Les mots de passe ne correspondent pas.");
       setErrorText(msg);
       toast.error(msg);
       return;
@@ -152,16 +159,30 @@ export function Onboarding() {
     setErrorText("");
 
     try {
+      const normalizedEmail = email.trim().toLowerCase();
       let result;
       let finalRole = selectedRole || "patient";
 
       if (authMode === "signup") {
-        result = await createUserWithEmailAndPassword(auth, email, password);
+        result = await createUserWithEmailAndPassword(auth, normalizedEmail, password);
         const userDocRef = doc(db, "users", result.user.uid);
+        const existingSnap = await getDoc(userDocRef);
+        if (existingSnap.exists()) {
+          await signOut(auth);
+          const msg = t(
+            "auth_security.email_already_exists",
+            "Cette adresse e-mail possède déjà un compte PharmAply. Veuillez utiliser une autre adresse e-mail ou vous connecter avec votre compte existant."
+          );
+          setErrorText(msg);
+          toast.error(msg);
+          setLoading(false);
+          return;
+        }
 
         const userData: Record<string, any> = {
-          email: result.user.email,
-          name: name || result.user.email?.split("@")[0],
+          uid: result.user.uid,
+          email: normalizedEmail,
+          name: name.trim() || normalizedEmail.split("@")[0],
           role: finalRole,
           createdAt: serverTimestamp(),
         };
@@ -173,17 +194,17 @@ export function Onboarding() {
         await setDoc(userDocRef, userData);
 
         await sendEmail({
-          to: result.user.email,
-          subject: "Bienvenue sur PharmAply — Vérifiez votre e-mail",
-          html: `<h1>Bienvenue ${name || "Client"} sur PharmAply !</h1><p>Votre compte est créé avec l'adresse <strong>${result.user.email}</strong>. Trouvez, commandez et recevez vos médicaments auprès de nos pharmacies partenaires.</p>`,
+          to: normalizedEmail,
+          subject: t("onboarding.welcome_email_subject", "Bienvenue sur PharmAply — Vérifiez votre e-mail"),
+          html: `<h1>${t("common.hello", "Bonjour")} ${name.trim() || t("common.client", "Client")} — PharmAply</h1><p><strong>${normalizedEmail}</strong></p>`,
         });
 
         try {
           await addDoc(collection(db, "notifications"), {
             userId: result.user.uid,
             type: "welcome",
-            title: "Bienvenue sur PharmAply !",
-            message: "Recherchez, commandez et recevez vos médicaments en trois clics.",
+            title: t("onboarding.welcome_notif_title", "Bienvenue sur PharmAply !"),
+            message: t("onboarding.welcome_notif_msg", "Recherchez, commandez et recevez vos médicaments en trois clics."),
             isRead: false,
             createdAt: serverTimestamp(),
           });
@@ -191,43 +212,55 @@ export function Onboarding() {
           console.warn("Could not send welcome notification", notifErr);
         }
 
-        toast.success("Compte créé avec succès !");
+        await refreshUser();
+        toast.success(t("onboarding.account_created", "Compte créé avec succès !"));
       } else {
-        result = await signInWithEmailAndPassword(auth, email, password);
+        result = await signInWithEmailAndPassword(auth, normalizedEmail, password);
         const userDocRef = doc(db, "users", result.user.uid);
         const userDoc = await getDoc(userDocRef);
 
         if (!userDoc.exists()) {
-          const msg = "Compte introuvable.";
+          await signOut(auth);
+          const msg = t("onboarding.account_not_found", "Compte introuvable.");
           toast.error(msg);
           setErrorText(msg);
           setLoading(false);
           return;
         }
         const dbRole = userDoc.data()?.role;
-        finalRole = result.user.email === "admin@pharmaply.com" ? "admin" : dbRole;
-        if (selectedRole && finalRole !== selectedRole && finalRole !== "admin") {
-          const msg = "Ce compte ne correspond pas à ce profil.";
+        finalRole = dbRole;
+        if (!finalRole) {
+          await signOut(auth);
+          const msg = t("onboarding.account_not_found", "Compte introuvable.");
           toast.error(msg);
           setErrorText(msg);
           setLoading(false);
           return;
         }
-        toast.success("Connexion réussie !");
+        if (selectedRole && finalRole !== selectedRole && finalRole !== "admin") {
+          await signOut(auth);
+          const msg = t("onboarding.role_mismatch", "Ce compte ne correspond pas à ce profil.");
+          toast.error(msg);
+          setErrorText(msg);
+          setLoading(false);
+          return;
+        }
+        await refreshUser();
+        toast.success(t("onboarding.login_success", "Connexion réussie !"));
       }
 
-      if (finalRole === "admin") navigate("/admin");
-      else if (finalRole === "pharmacy") navigate("/pharmacist");
-      else if (finalRole === "freelance_pharmacist") navigate("/freelance");
-      else if (finalRole === "driver") navigate("/delivery");
-      else navigate("/patient");
+      if (finalRole === "admin") navigate("/admin", { replace: true });
+      else if (finalRole === "pharmacy") navigate("/pharmacist", { replace: true });
+      else if (finalRole === "freelance_pharmacist") navigate("/freelance", { replace: true });
+      else if (finalRole === "driver") navigate("/delivery", { replace: true });
+      else navigate("/patient", { replace: true });
     } catch (error: any) {
       console.error(error);
-      let errMsg = error.message || "Échec de l'authentification.";
+      let errMsg = error.message || t("onboarding.auth_failed", "Échec de l'authentification.");
       if (error.code === "auth/email-already-in-use" || errMsg.includes("email-already-in-use")) {
-        errMsg = "Cette adresse e-mail est déjà utilisée. Connectez-vous.";
+        errMsg = t("onboarding.email_in_use", "Cette adresse e-mail est déjà utilisée. Connectez-vous.");
       } else if (error.code === "auth/network-request-failed" || errMsg.includes("network-request-failed")) {
-        errMsg = "Erreur réseau. Vérifiez votre connexion ou ouvrez l'application dans un nouvel onglet.";
+        errMsg = t("onboarding.network_error", "Erreur réseau. Vérifiez votre connexion ou ouvrez l'application dans un nouvel onglet.");
       }
       toast.error(errMsg);
       setErrorText(errMsg);
@@ -280,10 +313,10 @@ export function Onboarding() {
             </div>
 
             <h2 className="text-2xl font-bold text-[#0E7673] dark:text-[#E7F1F1] mb-2 text-center">
-              {t("choose_language", "Choisissez votre langue")}
+              {t("onboarding.choose_language", "Choisissez votre langue")}
             </h2>
             <p className="text-[#5C807F] dark:text-[#9FC8C7] text-sm mb-8 text-center max-w-xs leading-relaxed">
-              {t("select_your_preferred_language", "Sélectionnez votre langue pour commencer.")}
+              {t("onboarding.select_your_preferred_language", "Sélectionnez votre langue pour commencer.")}
             </p>
 
             <div className="w-full max-w-sm space-y-3">
@@ -335,12 +368,12 @@ export function Onboarding() {
                     : "bg-white/80 text-[#0A3D3B] backdrop-blur-sm hover:bg-white"
                 }`}
               >
-                {t("skip", "Passer")}
+                {t("common.skip", "Passer")}
               </button>
 
               <img
                 src={currentSlide.image}
-                alt={currentSlide.title.replace("\n", " ")}
+                alt={t(currentSlide.titleKey, currentSlide.titleFallback).replace("\n", " ")}
                 className={`w-full h-full ${
                   activeSlide === 0 ? "object-cover object-top" : "object-cover object-center"
                 }`}
@@ -367,7 +400,7 @@ export function Onboarding() {
                   <button
                     key={s.id}
                     type="button"
-                    aria-label={`Aller à l'écran ${idx + 1}`}
+                    aria-label={t("onboarding.go_to_slide", { num: idx + 1, defaultValue: `Aller à l'écran ${idx + 1}` })}
                     onClick={() => setStep(idx + 2)}
                     className={`h-1.5 rounded-full transition-all duration-300 ${
                       idx === activeSlide
@@ -379,16 +412,16 @@ export function Onboarding() {
               </div>
 
               <h2 className="text-[26px] font-bold text-[#0E7673] dark:text-[#E7F1F1] whitespace-pre-line leading-tight mb-2.5">
-                {currentSlide.title}
+                {t(currentSlide.titleKey, currentSlide.titleFallback)}
               </h2>
               <p className="text-xs sm:text-sm text-[#5C807F] dark:text-[#9FC8C7] max-w-[270px] leading-relaxed mb-7">
-                {currentSlide.subtitle}
+                {t(currentSlide.subtitleKey, currentSlide.subtitleFallback)}
               </p>
 
               <button
                 type="button"
                 onClick={handleNext}
-                aria-label="Suivant"
+                aria-label={t("common.next", "Suivant")}
                 className="w-24 h-11 rounded-full bg-[#0E7673] hover:bg-[#0A5A58] text-white flex items-center justify-center shadow-sm active:scale-95 transition"
               >
                 <ArrowRight size={20} strokeWidth={2.5} />
@@ -423,7 +456,7 @@ export function Onboarding() {
               )}
 
               <h3 className="text-center font-bold text-[#0E7673] dark:text-[#88D4BF] mb-5 text-sm">
-                Choisissez votre profil
+                {t("onboarding.choose_profile", "Choisissez votre profil")}
               </h3>
 
               <div className="space-y-3 max-w-sm mx-auto">
@@ -432,7 +465,7 @@ export function Onboarding() {
                   disabled={loading}
                   className="w-full py-3.5 bg-[#0E7673] text-white rounded-full font-bold hover:bg-[#0A5A58] transition-all disabled:opacity-70 text-sm shadow-sm active:scale-[0.98]"
                 >
-                  Patient / Client
+                  {t("onboarding.role_patient", "Patient / Client")}
                 </button>
 
                 <button
@@ -440,7 +473,7 @@ export function Onboarding() {
                   disabled={loading}
                   className="w-full py-3.5 bg-[#38B794] text-[#0A3D3B] rounded-full font-bold hover:bg-[#60C5A9] transition-all disabled:opacity-70 text-sm shadow-sm active:scale-[0.98]"
                 >
-                  Pharmacien (Officine)
+                  {t("onboarding.role_pharmacy", "Pharmacie (Officine)")}
                 </button>
 
                 <button
@@ -448,7 +481,7 @@ export function Onboarding() {
                   disabled={loading}
                   className="w-full py-3.5 bg-[#D7F1EA] dark:bg-[#0E4A47] text-[#0A3D3B] dark:text-white border border-[#38B794]/50 rounded-full font-bold hover:bg-[#C2E9DE] dark:hover:bg-[#145E5A] transition-all disabled:opacity-70 text-sm shadow-sm active:scale-[0.98]"
                 >
-                  Pharmacien Freelance (Consultation)
+                  {t("onboarding.role_pharmacist", "Pharmacien (Consultation)")}
                 </button>
 
                 <button
@@ -456,7 +489,7 @@ export function Onboarding() {
                   disabled={loading}
                   className="w-full py-3.5 bg-white dark:bg-transparent text-[#0E7673] dark:text-[#E7F1F1] border-2 border-[#0E7673] dark:border-[#38B794] rounded-full font-bold hover:bg-[#E7F1F1] dark:hover:bg-[#0E7673]/30 transition-all disabled:opacity-70 text-sm active:scale-[0.98]"
                 >
-                  Livreur
+                  {t("onboarding.role_driver", "Livreur")}
                 </button>
               </div>
             </motion.div>
@@ -481,13 +514,13 @@ export function Onboarding() {
                     setStep(5);
                     setAuthMode("login");
                   }}
-                  aria-label="Retour"
+                  aria-label={t("common.back", "Retour")}
                   className="absolute top-6 left-4 p-2 text-white/90 hover:bg-white/15 rounded-full transition"
                 >
                   <ArrowLeft size={22} />
                 </button>
                 <PharmAplyLogo variant="vertical" tone="white" showTagline={false} size={96} />
-                <p className="text-xs text-[#D7F1EA] mt-1">Créez votre compte avec votre e-mail</p>
+                <p className="text-xs text-[#D7F1EA] mt-1">{t("onboarding.signup_subtitle", "Créez votre compte avec votre e-mail")}</p>
 
                 <svg
                   viewBox="0 0 390 40"
@@ -506,18 +539,18 @@ export function Onboarding() {
                     setStep(5);
                     setAuthMode("login");
                   }}
-                  aria-label="Retour"
+                  aria-label={t("common.back", "Retour")}
                   className="p-2 -ml-2 mb-5 text-[#0E7673] dark:text-[#E7F1F1] hover:bg-[#E7F1F1] dark:hover:bg-[#0A3D3B] rounded-full transition inline-flex"
                 >
                   <ArrowLeft size={22} />
                 </button>
                 <h1 className="text-[28px] font-bold text-[#0E7673] dark:text-[#E7F1F1] leading-tight">
-                  Bienvenue sur
+                  {t("onboarding.welcome_title_line1", "Bienvenue sur")}
                   <br />
-                  PharmAply
+                  {t("onboarding.welcome_title_line2", "PharmAply")}
                 </h1>
                 <p className="text-xs text-[#5C807F] dark:text-[#9FC8C7] mt-1.5">
-                  Connectez-vous avec votre adresse e-mail.
+                  {t("onboarding.login_subtitle", "Connectez-vous avec votre adresse e-mail.")}
                 </p>
               </div>
             )}
@@ -533,7 +566,7 @@ export function Onboarding() {
                 {authMode === "signup" && (
                   <div>
                     <label className="block text-[11px] font-bold text-[#5C807F] dark:text-[#9FC8C7] mb-1.5 ml-1">
-                      Nom complet
+                      {t("onboarding.full_name", "Nom complet")}
                     </label>
                     <div className="relative">
                       <UserIcon
@@ -545,7 +578,7 @@ export function Onboarding() {
                         value={name}
                         onChange={(e) => setName(e.target.value)}
                         className="w-full rounded-2xl pl-11 pr-4 py-3.5 bg-[#F1F4F4] dark:bg-[#0A3D3B] text-[#0A3D3B] dark:text-white text-sm outline-none border border-transparent focus:border-[#0E7673] focus:bg-white dark:focus:bg-[#0E4A47] transition placeholder-[#6EADAB]"
-                        placeholder="Votre nom complet"
+                        placeholder={t("onboarding.full_name_placeholder", "Votre nom complet")}
                         required
                       />
                     </div>
@@ -554,7 +587,7 @@ export function Onboarding() {
 
                 <div>
                   <label className="block text-[11px] font-bold text-[#5C807F] dark:text-[#9FC8C7] mb-1.5 ml-1">
-                    Adresse e-mail
+                    {t("onboarding.email_label", "Adresse e-mail")}
                   </label>
                   <div className="relative">
                     <Mail
@@ -566,7 +599,7 @@ export function Onboarding() {
                       value={email}
                       onChange={(e) => setEmail(e.target.value)}
                       className="w-full rounded-2xl pl-11 pr-4 py-3.5 bg-[#F1F4F4] dark:bg-[#0A3D3B] text-[#0A3D3B] dark:text-white text-sm outline-none border border-transparent focus:border-[#0E7673] focus:bg-white dark:focus:bg-[#0E4A47] transition placeholder-[#6EADAB]"
-                      placeholder="nom@exemple.com"
+                      placeholder={t("onboarding.email_placeholder", "nom@exemple.com")}
                       required
                     />
                   </div>
@@ -574,7 +607,7 @@ export function Onboarding() {
 
                 <div>
                   <label className="block text-[11px] font-bold text-[#5C807F] dark:text-[#9FC8C7] mb-1.5 ml-1">
-                    Mot de passe
+                    {t("onboarding.password_label", "Mot de passe")}
                   </label>
                   <div className="relative">
                     <Lock
@@ -586,14 +619,14 @@ export function Onboarding() {
                       value={password}
                       onChange={(e) => setPassword(e.target.value)}
                       className="w-full rounded-2xl pl-11 pr-11 py-3.5 bg-[#F1F4F4] dark:bg-[#0A3D3B] text-[#0A3D3B] dark:text-white text-sm outline-none border border-transparent focus:border-[#0E7673] focus:bg-white dark:focus:bg-[#0E4A47] transition placeholder-[#6EADAB]"
-                      placeholder="Votre mot de passe"
+                      placeholder={t("onboarding.password_placeholder", "Votre mot de passe")}
                       required
                       minLength={6}
                     />
                     <button
                       type="button"
                       onClick={() => setShowPassword((prev) => !prev)}
-                      aria-label={showPassword ? "Masquer" : "Afficher"}
+                      aria-label={showPassword ? t("common.hide", "Masquer") : t("common.show", "Afficher")}
                       className="absolute right-3.5 top-1/2 -translate-y-1/2 text-[#0E7673] dark:text-[#38B794] p-1"
                     >
                       {showPassword ? <Eye size={16} /> : <EyeOff size={16} />}
@@ -604,7 +637,7 @@ export function Onboarding() {
                 {authMode === "signup" && (
                   <div>
                     <label className="block text-[11px] font-bold text-[#5C807F] dark:text-[#9FC8C7] mb-1.5 ml-1">
-                      Confirmer le mot de passe
+                      {t("onboarding.confirm_password_label", "Confirmer le mot de passe")}
                     </label>
                     <div className="relative">
                       <Lock
@@ -616,14 +649,14 @@ export function Onboarding() {
                         value={confirmPassword}
                         onChange={(e) => setConfirmPassword(e.target.value)}
                         className="w-full rounded-2xl pl-11 pr-11 py-3.5 bg-[#F1F4F4] dark:bg-[#0A3D3B] text-[#0A3D3B] dark:text-white text-sm outline-none border border-transparent focus:border-[#0E7673] focus:bg-white dark:focus:bg-[#0E4A47] transition placeholder-[#6EADAB]"
-                        placeholder="Confirmez le mot de passe"
+                        placeholder={t("onboarding.confirm_password_placeholder", "Confirmez le mot de passe")}
                         required
                         minLength={6}
                       />
                       <button
                         type="button"
                         onClick={() => setShowConfirmPassword((prev) => !prev)}
-                        aria-label={showConfirmPassword ? "Masquer" : "Afficher"}
+                        aria-label={showConfirmPassword ? t("common.hide", "Masquer") : t("common.show", "Afficher")}
                         className="absolute right-3.5 top-1/2 -translate-y-1/2 text-[#0E7673] dark:text-[#38B794] p-1"
                       >
                         {showConfirmPassword ? <Eye size={16} /> : <EyeOff size={16} />}
@@ -640,7 +673,11 @@ export function Onboarding() {
                       className="mt-0.5 rounded border-[#9FC8C7] text-[#0E7673] focus:ring-[#0E7673] w-4 h-4 shrink-0"
                     />
                     <span>
-                      J'accepte le traitement de mes <strong className="text-[#0A3D3B] dark:text-white">données personnelles</strong> pour gérer mes commandes.
+                      {t("onboarding.accept_terms_before", "J'accepte le traitement de mes")}{" "}
+                      <strong className="text-[#0A3D3B] dark:text-white">
+                        {t("onboarding.accept_terms_bold", "données personnelles")}
+                      </strong>{" "}
+                      {t("onboarding.accept_terms_after", "pour gérer mes commandes.")}
                     </span>
                   </label>
                 )}
@@ -652,7 +689,7 @@ export function Onboarding() {
                       onClick={() => navigate("/forget-password")}
                       className="text-xs font-bold text-[#0E7673] dark:text-[#38B794] hover:underline transition"
                     >
-                      {t("forget_password", "Mot de passe oublié ?")}
+                      {t("onboarding.forgot_password", "Mot de passe oublié ?")}
                     </button>
                   </div>
                 )}
@@ -663,10 +700,10 @@ export function Onboarding() {
                   className="w-full py-3.5 mt-2 bg-[#0E7673] text-white rounded-full font-bold hover:bg-[#0A5A58] transition shadow-sm disabled:opacity-60 text-sm active:scale-[0.98]"
                 >
                   {loading
-                    ? "Chargement..."
+                    ? t("common.loading", "Chargement...")
                     : authMode === "login"
-                    ? "Se connecter"
-                    : "S'inscrire"}
+                    ? t("onboarding.sign_in", "Se connecter")
+                    : t("onboarding.sign_up", "S'inscrire")}
                 </button>
               </form>
 
@@ -675,7 +712,7 @@ export function Onboarding() {
                 <div className="mt-6">
                   <div className="flex items-center gap-3 mb-4">
                     <div className="flex-1 h-px bg-[#E7F1F1] dark:bg-[#145250]" />
-                    <span className="text-[11px] text-[#5C807F] dark:text-[#9FC8C7]">Ou avec</span>
+                    <span className="text-[11px] text-[#5C807F] dark:text-[#9FC8C7]">{t("onboarding.or_with", "Ou avec")}</span>
                     <div className="flex-1 h-px bg-[#E7F1F1] dark:bg-[#145250]" />
                   </div>
                   <button
@@ -690,7 +727,7 @@ export function Onboarding() {
                       <path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z" />
                       <path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z" />
                     </svg>
-                    Continuer avec Google
+                    {t("onboarding.continue_google", "Continuer avec Google")}
                   </button>
                 </div>
               )}
@@ -698,8 +735,8 @@ export function Onboarding() {
               <div className="mt-auto pt-8 text-center">
                 <p className="text-xs font-medium text-[#5C807F] dark:text-[#9FC8C7]">
                   {authMode === "login"
-                    ? "Vous n'avez pas de compte ?"
-                    : "Vous avez déjà un compte ?"}
+                    ? t("onboarding.no_account", "Vous n'avez pas de compte ?")
+                    : t("onboarding.already_account", "Vous avez déjà un compte ?")}
                   <button
                     type="button"
                     onClick={() => {
@@ -715,7 +752,7 @@ export function Onboarding() {
                     }}
                     className="ml-1.5 font-bold text-[#0E7673] dark:text-[#38B794] hover:underline focus:outline-none"
                   >
-                    {authMode === "login" ? "S'inscrire" : "Se connecter"}
+                    {authMode === "login" ? t("onboarding.sign_up", "S'inscrire") : t("onboarding.sign_in", "Se connecter")}
                   </button>
                 </p>
               </div>

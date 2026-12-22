@@ -50,9 +50,9 @@ interface FreelancePharmacistProfile {
   supportsVideo: boolean;
 }
 
-function formatDoctorName(name: string): string {
+function formatDoctorName(name: string, fallback = "Pharmacien"): string {
   const cleaned = (name || "").trim();
-  if (!cleaned) return "Pharmacien Freelance";
+  if (!cleaned) return fallback;
   if (/^dr\.?\s/i.test(cleaned)) return cleaned;
   return `Dr. ${cleaned}`;
 }
@@ -128,7 +128,7 @@ export function ConsultPharmacist() {
       (err) => {
         console.error("Error loading freelance pharmacists:", err);
         setLoading(false);
-        toast.error("Impossible de charger les pharmaciens freelances.");
+        toast.error(t("consult.load_error", "Impossible de charger les pharmaciens."));
       }
     );
 
@@ -170,7 +170,7 @@ export function ConsultPharmacist() {
   const ensureAuthenticated = () => {
     if (!user?.uid) {
       toast.error(
-        "Connectez-vous pour consulter un pharmacien freelance."
+        t("consult.login_required", "Connectez-vous pour consulter un pharmacien.")
       );
       navigate("/");
       return false;
@@ -188,7 +188,7 @@ export function ConsultPharmacist() {
           type: "patient",
           title: item.formattedName,
           subtitle: item.specialty,
-          roleBadge: t("freelance_pharmacist", "Pharmacien Freelance"),
+          roleBadge: t("auth.pharmacist", "Pharmacien"),
           phone: item.phone,
           photoUrl: item.photoUrl,
           partnerId: item.id,
@@ -233,21 +233,24 @@ export function ConsultPharmacist() {
             <button
               type="button"
               onClick={() => navigate(-1)}
-              aria-label="Retour"
+              aria-label={t("common.back", "Retour")}
               className="w-10 h-10 rounded-full bg-[#F5FAFA] dark:bg-[#062625] border border-[#CFE4E3] dark:border-[#145250] flex items-center justify-center text-[#0A3D3B] dark:text-white hover:bg-[#E7F1F1] transition shrink-0"
             >
               <ArrowLeft size={18} />
             </button>
             <div className="min-w-0">
               <h1 className="text-base sm:text-lg font-extrabold text-[#0A3D3B] dark:text-white truncate leading-tight">
-                {t("consult.title", "Pharmaciens Freelances")}
+                {t("consult.title", "Pharmaciens")}
               </h1>
               <p className="text-[11px] font-medium text-[#5C807F] dark:text-[#9FC8C7] flex items-center gap-1.5 mt-0.5">
                 <span className="inline-block w-2 h-2 rounded-full bg-[#38B794] shrink-0" />
                 <span className="truncate">
                   {onlineCount > 0
-                    ? `${onlineCount} pharmacien${onlineCount > 1 ? "s" : ""} indépendant${onlineCount > 1 ? "s" : ""} en ligne`
-                    : "Consultez par message, appel ou vidéo"}
+                    ? t(onlineCount > 1 ? "consult.online_count_plural" : "consult.online_count", {
+                        count: onlineCount,
+                        defaultValue: `${onlineCount} pharmacien(s) disponible(s) en ligne`,
+                      })
+                    : t("consult.subtitle_default", "Consultez par message, appel ou vidéo")}
                 </span>
               </p>
             </div>
@@ -256,7 +259,7 @@ export function ConsultPharmacist() {
           <button
             type="button"
             onClick={() => navigate("/patient/cart")}
-            aria-label="Panier"
+            aria-label={t("cart.title", "Panier")}
             className="relative w-10 h-10 rounded-full bg-[#F5FAFA] dark:bg-[#062625] border border-[#CFE4E3] dark:border-[#145250] flex items-center justify-center text-[#0A3D3B] dark:text-white hover:bg-[#E7F1F1] transition shrink-0"
           >
             <ShoppingCart size={18} />
@@ -278,7 +281,7 @@ export function ConsultPharmacist() {
             type="text"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            placeholder="Rechercher par nom, spécialité, langue ou ville..."
+            placeholder={t("consult.search_placeholder", "Rechercher par nom, spécialité, langue ou ville...")}
             className="w-full h-11 pl-10 pr-4 rounded-full bg-[#F5FAFA] dark:bg-[#062625] border border-[#CFE4E3] dark:border-[#145250] focus:border-[#0E7673] dark:focus:border-[#38B794] text-sm text-[#0A3D3B] dark:text-white placeholder-[#6EADAB] outline-none transition"
           />
         </div>
@@ -286,11 +289,11 @@ export function ConsultPharmacist() {
         {/* Filters */}
         <div className="flex gap-2 overflow-x-auto hide-scrollbar pt-3 pb-0.5">
           {[
-            { id: "all", label: "Tous" },
-            { id: "online", label: "En ligne" },
-            { id: "video", label: "Vidéo" },
-            { id: "audio", label: "Appel" },
-            { id: "message", label: "Message" },
+            { id: "all", label: t("consult.filter_all", "Tous") },
+            { id: "online", label: t("consult.filter_online", "En ligne") },
+            { id: "video", label: t("consult.filter_video", "Vidéo") },
+            { id: "audio", label: t("consult.filter_audio", "Appel") },
+            { id: "message", label: t("consult.filter_message", "Message") },
           ].map((f) => {
             const isActive = activeFilter === f.id;
             return (
@@ -320,8 +323,10 @@ export function ConsultPharmacist() {
             window.dispatchEvent(
               new CustomEvent("open-ai-pharmacist", {
                 detail: {
-                  query:
-                    "Comment fonctionne la consultation avec un pharmacien freelance sur l'application ?",
+                  query: t(
+                    "consult.help_banner_query",
+                    "Comment fonctionne la consultation avec un pharmacien sur l'application ?"
+                  ),
                 },
               })
             );
@@ -334,10 +339,10 @@ export function ConsultPharmacist() {
             </div>
             <div className="min-w-0">
               <p className="text-xs font-extrabold leading-tight">
-                Besoin d'aide avec l'application ?
+                {t("consult.help_banner_title", "Besoin d'aide avec l'application ?")}
               </p>
               <p className="text-[11px] text-[#D7F1EA] mt-0.5 truncate">
-                Aide à l'utilisation & support client 24h/24
+                {t("consult.help_banner_desc", "Aide à l'utilisation & support client 24h/24")}
               </p>
             </div>
           </div>
@@ -348,7 +353,7 @@ export function ConsultPharmacist() {
         <div className="flex items-center justify-between px-0.5 pt-1">
           <h2 className="text-sm font-extrabold text-[#0A3D3B] dark:text-white flex items-center gap-2">
             <Stethoscope size={16} className="text-[#0E7673] dark:text-[#38B794]" />
-            <span>Pharmaciens indépendants disponibles</span>
+            <span>{t("consult.section_title", "Pharmaciens disponibles")}</span>
           </h2>
           {!loading && (
             <span className="text-[11px] font-bold text-[#5C807F] dark:text-[#9FC8C7] tabular-nums">
@@ -383,11 +388,11 @@ export function ConsultPharmacist() {
             </div>
             <h3 className="font-extrabold text-sm text-[#0A3D3B] dark:text-white">
               {searchQuery.trim() || activeFilter !== "all"
-                ? "Aucun pharmacien freelance ne correspond à votre filtre"
-                : "Aucun pharmacien freelance inscrit pour le moment"}
+                ? t("consult.empty_filtered", "Aucun pharmacien ne correspond à votre filtre")
+                : t("consult.empty_default", "Aucun pharmacien inscrit pour le moment")}
             </h3>
             <p className="text-xs text-[#5C807F] dark:text-[#9FC8C7] max-w-xs mx-auto leading-relaxed">
-              Les pharmaciens indépendants peuvent créer leur compte dédié et fixer leurs tarifs de consultation (message, appel audio ou vidéo).
+              {t("consult.empty_desc")}
             </p>
             <div className="flex flex-wrap items-center justify-center gap-2 pt-2">
               {(searchQuery.trim() || activeFilter !== "all") && (
@@ -399,7 +404,7 @@ export function ConsultPharmacist() {
                   }}
                   className="px-4 py-2.5 rounded-full bg-[#E7F1F1] dark:bg-[#062625] text-[#0E7673] dark:text-[#38B794] text-xs font-bold"
                 >
-                  Réinitialiser
+                  {t("common.reset", "Réinitialiser")}
                 </button>
               )}
               <button
@@ -407,7 +412,7 @@ export function ConsultPharmacist() {
                 onClick={() => navigate("/freelance-registration")}
                 className="px-4 py-2.5 rounded-full bg-[#0E7673] hover:bg-[#0A5A58] text-white text-xs font-bold transition"
               >
-                Devenir pharmacien freelance
+                {t("consult.become_pharmacist", "Devenir pharmacien")}
               </button>
             </div>
           </div>
@@ -464,7 +469,7 @@ export function ConsultPharmacist() {
                             : "bg-[#F5FAFA] text-[#5C807F] dark:bg-[#062625] dark:text-[#9FC8C7]"
                         }`}
                       >
-                        {item.isOnline ? "En ligne" : "Hors ligne"}
+                        {item.isOnline ? t("common.online", "En ligne") : t("common.offline", "Hors ligne")}
                       </span>
                     </div>
 
@@ -483,7 +488,7 @@ export function ConsultPharmacist() {
                       )}
                       <span className="inline-flex items-center gap-1">
                         <Clock size={11} className="text-[#0E7673] dark:text-[#38B794]" />
-                        <span>{item.experienceYears} ans d'exp.</span>
+                        <span>{t("common.years_exp", { count: item.experienceYears, defaultValue: `${item.experienceYears} ans d'exp.` })}</span>
                       </span>
                       <span className="inline-flex items-center gap-1">
                         <Globe size={11} className="text-[#0E7673] dark:text-[#38B794]" />
@@ -504,11 +509,11 @@ export function ConsultPharmacist() {
                       size={16}
                       className="text-[#0E7673] dark:text-[#38B794]"
                     />
-                    <span className="text-[11px] font-bold">Message</span>
+                    <span className="text-[11px] font-bold">{t("consult.mode_message", "Message")}</span>
                     <span className="text-[10px] font-extrabold text-[#0E7673] dark:text-[#38B794] tabular-nums">
                       {item.messageFee > 0
                         ? `${item.messageFee.toLocaleString()} XAF`
-                        : "Gratuit"}
+                        : t("common.free", "Gratuit")}
                     </span>
                   </button>
 
@@ -521,11 +526,11 @@ export function ConsultPharmacist() {
                       size={16}
                       className="text-[#0E7673] dark:text-[#38B794]"
                     />
-                    <span className="text-[11px] font-bold">Appel</span>
+                    <span className="text-[11px] font-bold">{t("consult.mode_audio", "Appel")}</span>
                     <span className="text-[10px] font-extrabold text-[#0E7673] dark:text-[#38B794] tabular-nums">
                       {item.callFee > 0
                         ? `${item.callFee.toLocaleString()} XAF`
-                        : "Gratuit"}
+                        : t("common.free", "Gratuit")}
                     </span>
                   </button>
 
@@ -535,11 +540,11 @@ export function ConsultPharmacist() {
                     className="rounded-xl py-2.5 px-2 bg-[#0E7673] hover:bg-[#0A5A58] text-white flex flex-col items-center gap-0.5 transition active:scale-95 shadow-sm"
                   >
                     <Video size={16} />
-                    <span className="text-[11px] font-bold">Vidéo</span>
+                    <span className="text-[11px] font-bold">{t("consult.mode_video", "Vidéo")}</span>
                     <span className="text-[10px] font-extrabold text-[#D7F1EA] tabular-nums">
                       {item.videoFee > 0
                         ? `${item.videoFee.toLocaleString()} XAF`
-                        : "Gratuit"}
+                        : t("common.free", "Gratuit")}
                     </span>
                   </button>
                 </div>

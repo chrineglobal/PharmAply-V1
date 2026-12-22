@@ -120,13 +120,13 @@ export function PatientCheckout() {
             },
             (err) => {
                setIsLocating(false);
-               toast.error("Impossible de récupérer votre position GPS. Vérifiez vos autorisations.");
+               toast.error(t('checkout_page.gps_error', "Impossible de récupérer votre position GPS. Vérifiez vos autorisations."));
             },
             { enableHighAccuracy: true, timeout: 8000 }
          );
      } else {
          setIsLocating(false);
-         toast.error("La géolocalisation n'est pas supportée par votre navigateur.");
+         toast.error(t('checkout_page.geo_not_supported', "La géolocalisation n'est pas supportée par votre navigateur."));
      }
   };
 
@@ -503,12 +503,12 @@ export function PatientCheckout() {
      return (
         <div className="p-8 h-full flex flex-col items-center justify-center space-y-4 bg-[#F5FAFA] dark:bg-[#062625]">
            <AlertTriangle size={64} className="text-red-500" />
-           <h2 className="text-xl font-bold text-[#0A3D3B] dark:text-white text-center">Alerte DPML: Achat Bloqué</h2>
+           <h2 className="text-xl font-bold text-[#0A3D3B] dark:text-white text-center">{t('checkout_page.recalled_title', 'Alerte DPML : Achat Bloqué')}</h2>
            <p className="text-sm text-[#5C807F] dark:text-[#9FC8C7] text-center max-w-sm">
-             Un ou plusieurs articles de votre commande font l'objet d'un retrait officiel de la DPML et ne peuvent plus être vendus pour des raisons de sécurité.
+             {t('checkout_page.recalled_desc', "Un ou plusieurs articles de votre commande font l'objet d'un retrait officiel de la DPML et ne peuvent plus être vendus pour des raisons de sécurité.")}
            </p>
            <button onClick={() => navigate(-1)} className="bg-[#0E7673] hover:bg-[#0A5A58] text-white px-8 py-3 rounded-full font-bold mt-4 transition">
-             Retour
+             {t('checkout_page.back', 'Retour')}
            </button>
         </div>
      );
@@ -521,13 +521,13 @@ export function PatientCheckout() {
           <button
             type="button"
             onClick={() => navigate(-1)}
-            aria-label="Retour"
+            aria-label={t('checkout_page.back', 'Retour')}
             className="w-9 h-9 flex items-center justify-center bg-[#E7F1F1] dark:bg-[#0A3D3B] rounded-full hover:bg-[#D7F1EA] transition"
           >
             <ArrowLeft size={18} className="text-[#0A3D3B] dark:text-white" />
           </button>
           <h1 className="font-bold text-[#0A3D3B] dark:text-white text-base">
-            {t('checkout', 'Paiement')}
+            {t('checkout_page.title', 'Paiement')}
           </h1>
           <div className="w-9" />
         </div>
@@ -541,9 +541,9 @@ export function PatientCheckout() {
                 {numPharmacies}
               </div>
               <div>
-                <h4 className="font-bold text-[#0A3D3B] dark:text-[#D7F1EA] text-xs">Commande Multi-Officines ({numPharmacies} pharmacies)</h4>
+                <h4 className="font-bold text-[#0A3D3B] dark:text-[#D7F1EA] text-xs">{t('checkout_page.multi_pharmacy_title', 'Commande Multi-Officines ({{count}} pharmacies)', { count: numPharmacies })}</h4>
                 <p className="text-[11px] text-[#0A3D3B]/80 dark:text-[#D7F1EA]/85 mt-0.5 leading-relaxed">
-                  Vos articles proviennent de {numPharmacies} officines différentes. Pour garantir la traçabilité et des livraisons rapides, {numPharmacies} sous-commandes distinctes seront créées automatiquement avec des coursiers dédiés.
+                  {t('checkout_page.multi_pharmacy_desc', 'Vos articles proviennent de {{count}} officines différentes.', { count: numPharmacies })}
                 </p>
               </div>
             </div>
@@ -551,7 +551,7 @@ export function PatientCheckout() {
 
          {/* Order Items */}
          <div className="bg-white dark:bg-[#0A3D3B] p-5 rounded-2xl border border-[#CFE4E3] dark:border-[#145250] shadow-sm space-y-4">
-            <h3 className="font-bold text-[#0A3D3B] dark:text-white border-b border-[#CFE4E3] dark:border-[#145250] pb-3">{t('order_summary', 'Order Summary')}</h3>
+            <h3 className="font-bold text-[#0A3D3B] dark:text-white border-b border-[#CFE4E3] dark:border-[#145250] pb-3">{t('checkout_page.order_summary', 'Récapitulatif de commande')}</h3>
             
             {isCartCheckout ? (
                <div className="space-y-6">
@@ -606,9 +606,9 @@ export function PatientCheckout() {
                 <div className="flex items-start gap-2 mb-3 bg-red-50 dark:bg-red-900/20 p-3 rounded-xl border border-red-200 dark:border-red-900/50">
                    <AlertTriangle className="text-red-500 shrink-0 mt-0.5" size={18} />
                    <div>
-                     <h3 className="font-bold text-red-900 dark:text-red-400 text-sm">Garde-Fou DPML</h3>
+                     <h3 className="font-bold text-red-900 dark:text-red-400 text-sm">{t('checkout_page.dpml_title', 'Garde-Fou DPML')}</h3>
                      <p className="text-xs text-red-700 dark:text-red-300 mt-0.5">
-                       Certains produits de votre panier nécessitent une ordonnance médicale valide (Liste 1 / Liste 2).
+                       {t('checkout_page.dpml_desc', 'Certains produits de votre panier nécessitent une ordonnance médicale valide (Liste 1 / Liste 2).')}
                      </p>
                    </div>
                 </div>
@@ -631,8 +631,8 @@ export function PatientCheckout() {
                         <div className="w-12 h-12 bg-white dark:bg-[#0A3D3B] rounded-full flex items-center justify-center shadow-sm text-orange-500 mb-3">
                           {uploading ? <Loader2 size={24} className="animate-spin" /> : <UploadCloud size={24} />}
                        </div>
-                       <p className="font-bold text-orange-900 dark:text-orange-400 text-sm">{uploading ? "Envoi en cours..." : "Prendre une photo ou importer un fichier"}</p>
-                       <p className="text-xs text-orange-700 dark:text-orange-300 mt-1">L'ordonnance sera vérifiée par le pharmacien</p>
+                       <p className="font-bold text-orange-900 dark:text-orange-400 text-sm">{uploading ? t('checkout_page.uploading', 'Envoi en cours...') : t('checkout_page.upload_cta', 'Prendre une photo ou importer un fichier')}</p>
+                       <p className="text-xs text-orange-700 dark:text-orange-300 mt-1">{t('checkout_page.upload_note', "L'ordonnance sera vérifiée par le pharmacien")}</p>
                     </button>
                 ) : (
                     <div className="bg-[#D7F1EA] dark:bg-[#0E4A47] border border-[#38B794]/60 rounded-2xl p-4 flex items-center justify-between">
@@ -642,7 +642,7 @@ export function PatientCheckout() {
                           </div>
                           <div>
                              <p className="font-bold text-[#0A3D3B] dark:text-[#D7F1EA] text-sm flex items-center gap-1">
-                                {t('document_attached', 'Document Attached')} <CheckCircle size={14} className="text-[#0E7673] dark:text-[#38B794]" />
+                                {t('checkout_page.doc_attached', 'Document joint')} <CheckCircle size={14} className="text-[#0E7673] dark:text-[#38B794]" />
                              </p>
                              <p className="text-xs text-[#0A3D3B]/80 dark:text-[#D7F1EA]/80 mt-0.5" title={prescriptionName || ''}>
                                {prescriptionName ? (prescriptionName.length > 20 ? prescriptionName.substring(0, 20) + '...' : prescriptionName) : 'prescription_doc.jpg'}
@@ -650,7 +650,7 @@ export function PatientCheckout() {
                           </div>
                        </div>
                        <button onClick={() => { setPrescriptionUrl(null); setPrescriptionName(null); }} className="text-[10px] font-bold text-white uppercase tracking-wider bg-[#0E7673] hover:bg-[#0A5A58] px-3 py-1.5 rounded-full transition">
-                          {t('change', 'Change')}
+                          {t('checkout_page.change', 'Changer')}
                        </button>
                     </div>
                 )}
@@ -659,21 +659,21 @@ export function PatientCheckout() {
 
          {/* Delivery Method */}
          <div>
-            <h3 className="font-bold text-[#0A3D3B] dark:text-white mb-2 text-xs uppercase tracking-wider px-0.5">{t('delivery_method', 'Mode de réception')}</h3>
+            <h3 className="font-bold text-[#0A3D3B] dark:text-white mb-2 text-xs uppercase tracking-wider px-0.5">{t('checkout_page.delivery_method', 'Mode de réception')}</h3>
             <div className="flex bg-[#E7F1F1] dark:bg-[#0A3D3B] border border-[#CFE4E3] dark:border-[#145250] p-1 rounded-full">
                <button
                   type="button"
                   onClick={() => setDeliveryMethod('delivery')}
                   className={`flex-1 py-2.5 min-h-[42px] text-xs sm:text-sm font-bold rounded-full transition-colors ${deliveryMethod === 'delivery' ? 'bg-[#0E7673] text-white shadow-sm' : 'text-[#5C807F] dark:text-[#9FC8C7]'}`}
                >
-                  {t('home_delivery', 'Livraison à domicile')}
+                  {t('checkout_page.home_delivery', 'Livraison à domicile')}
                </button>
                <button
                   type="button"
                   onClick={() => setDeliveryMethod('pickup')}
                   className={`flex-1 py-2.5 min-h-[42px] text-xs sm:text-sm font-bold rounded-full transition-colors ${deliveryMethod === 'pickup' ? 'bg-[#0E7673] text-white shadow-sm' : 'text-[#5C807F] dark:text-[#9FC8C7]'}`}
                >
-                  {t('store_pickup', 'Retrait pharmacie')}
+                  {t('checkout_page.store_pickup', 'Retrait pharmacie')}
                </button>
             </div>
          </div>
@@ -681,7 +681,7 @@ export function PatientCheckout() {
          {/* Delivery Address */}
          {deliveryMethod === 'delivery' && (
            <div>
-              <h3 className="font-bold text-[#0A3D3B] dark:text-white mb-2 text-xs uppercase tracking-wider px-0.5">{t('delivery_address', 'Adresse de livraison')}</h3>
+              <h3 className="font-bold text-[#0A3D3B] dark:text-white mb-2 text-xs uppercase tracking-wider px-0.5">{t('checkout_page.delivery_address', 'Adresse de livraison')}</h3>
               <button
                 type="button"
                 className="w-full text-left bg-white dark:bg-[#0A3D3B] border border-[#CFE4E3] dark:border-[#145250] rounded-2xl p-3.5 flex items-center justify-between cursor-pointer hover:border-[#0E7673] transition"
@@ -692,9 +692,9 @@ export function PatientCheckout() {
                        <MapPin size={18} />
                     </div>
                     <div className="min-w-0">
-                       <p className="font-bold text-[#0A3D3B] dark:text-white text-sm truncate">{userData?.name || t('home', 'Mon adresse')}</p>
+                       <p className="font-bold text-[#0A3D3B] dark:text-white text-sm truncate">{userData?.name || t('checkout_page.my_address', 'Mon adresse')}</p>
                        <p className="text-xs text-[#5C807F] dark:text-[#9FC8C7] mt-0.5 truncate">
-                         {addressLine || t('please_update_address', 'Touchez pour définir votre adresse')}
+                         {addressLine || t('checkout_page.tap_to_set_address', 'Touchez pour définir votre adresse')}
                        </p>
                     </div>
                  </div>
@@ -706,7 +706,7 @@ export function PatientCheckout() {
          {/* Modes de paiement fidèles à Figma Frame 6 */}
          <div className="space-y-2.5">
             <h3 className="font-bold text-[#0A3D3B] dark:text-white text-sm px-0.5">
-              {t('payment_method', 'Modes de paiement')}
+              {t('checkout_page.payment_methods', 'Modes de paiement')}
             </h3>
 
             {/* MTN Mobile Money */}
@@ -724,7 +724,7 @@ export function PatientCheckout() {
               </div>
               <div className="flex-1 min-w-0">
                 <p className="font-bold text-sm text-[#0A3D3B] dark:text-white">MTN Mobile Money</p>
-                <p className="text-[11px] text-[#5C807F] dark:text-[#9FC8C7]">Paiement instantané sécurisé</p>
+                <p className="text-[11px] text-[#5C807F] dark:text-[#9FC8C7]">{t('checkout_page.instant_secure', 'Paiement instantané sécurisé')}</p>
               </div>
               <span className={`w-5 h-5 rounded-full border-2 flex items-center justify-center shrink-0 ${
                 selectedChannel === 'mtn' ? 'border-[#0E7673] dark:border-[#38B794]' : 'border-[#CFE4E3] dark:border-[#145250]'
@@ -748,7 +748,7 @@ export function PatientCheckout() {
               </div>
               <div className="flex-1 min-w-0">
                 <p className="font-bold text-sm text-[#0A3D3B] dark:text-white">Orange Money</p>
-                <p className="text-[11px] text-[#5C807F] dark:text-[#9FC8C7]">Paiement instantané sécurisé</p>
+                <p className="text-[11px] text-[#5C807F] dark:text-[#9FC8C7]">{t('checkout_page.instant_secure', 'Paiement instantané sécurisé')}</p>
               </div>
               <span className={`w-5 h-5 rounded-full border-2 flex items-center justify-center shrink-0 ${
                 selectedChannel === 'orange' ? 'border-[#0E7673] dark:border-[#38B794]' : 'border-[#CFE4E3] dark:border-[#145250]'
@@ -768,24 +768,24 @@ export function PatientCheckout() {
               }`}
             >
               <Banknote size={15} />
-              <span>Autres moyens (Paiement à la livraison)</span>
+              <span>{t('checkout_page.cod_option', 'Autres moyens (Paiement à la livraison)')}</span>
             </button>
          </div>
 
          {/* Récapitulatif */}
          <div className="bg-white dark:bg-[#0A3D3B] border border-[#E7F1F1] dark:border-[#145250] rounded-2xl p-4 space-y-2">
-            <h4 className="text-sm font-bold text-[#0A3D3B] dark:text-white mb-1">Récapitulatif</h4>
+            <h4 className="text-sm font-bold text-[#0A3D3B] dark:text-white mb-1">{t('checkout_page.summary', 'Récapitulatif')}</h4>
             <div className="flex justify-between text-xs text-[#5C807F] dark:text-[#9FC8C7]">
-               <span>Sous-total</span>
+               <span>{t('checkout_page.subtotal', 'Sous-total')}</span>
                <span className="font-semibold text-[#0A3D3B] dark:text-white tabular-nums">{formatCurrency(totalItemsPrice)}</span>
             </div>
             <div className="flex justify-between text-xs text-[#5C807F] dark:text-[#9FC8C7]">
-               <span>{deliveryMethod === 'delivery' ? 'Livraison' : 'Retrait en officine'}</span>
+               <span>{deliveryMethod === 'delivery' ? t('checkout_page.delivery', 'Livraison') : t('checkout_page.pickup', 'Retrait en officine')}</span>
                <span className="font-semibold text-[#0A3D3B] dark:text-white tabular-nums">{deliveryFee === 0 ? '0 XAF' : formatCurrency(deliveryFee)}</span>
             </div>
             <div className="h-px bg-[#E7F1F1] dark:bg-[#145250] my-1.5"></div>
             <div className="flex justify-between items-center">
-               <span className="font-bold text-[#0A3D3B] dark:text-white text-base">Total à payer</span>
+               <span className="font-bold text-[#0A3D3B] dark:text-white text-base">{t('checkout_page.total_to_pay', 'Total à payer')}</span>
                <span className="font-extrabold text-[#0A3D3B] dark:text-white text-lg tabular-nums">{formatCurrency(totalItemsPrice + deliveryFee)}</span>
             </div>
          </div>
@@ -803,19 +803,19 @@ export function PatientCheckout() {
             {processing ? (
               <>
                 <Loader2 size={18} className="animate-spin" />
-                <span>{t('processing', 'Validation en cours...')}</span>
+                <span>{t('checkout_page.processing', 'Validation en cours...')}</span>
               </>
             ) : requiresPrescription && !prescriptionUrl ? (
-              "Ajouter l'ordonnance pour valider"
+              t('checkout_page.add_rx_to_confirm', "Ajouter l'ordonnance pour valider")
             ) : (
               <span className="tabular-nums">
-                {selectedChannel === 'cod' ? 'Confirmer' : 'Payer'} · {formatCurrency(totalItemsPrice + deliveryFee)}
+                {selectedChannel === 'cod' ? t('checkout_page.confirm_btn', 'Confirmer') : t('checkout_page.pay_btn', 'Payer')} · {formatCurrency(totalItemsPrice + deliveryFee)}
               </span>
             )}
          </button>
          <p className="text-[11px] text-[#5C807F] dark:text-[#9FC8C7] flex items-center justify-center gap-1">
             <Lock size={11} className="text-[#0E7673] dark:text-[#38B794]" />
-            Paiement chiffré et sécurisé
+            {t('checkout_page.encrypted_payment', 'Paiement chiffré et sécurisé')}
          </p>
       </div>
       
@@ -824,7 +824,7 @@ export function PatientCheckout() {
         <div className="fixed inset-0 bg-black/60 z-50 flex flex-col justify-end">
            <div className="bg-white dark:bg-[#0A3D3B] border-t border-[#CFE4E3] dark:border-[#145250] rounded-t-3xl w-full max-h-[85vh] overflow-hidden flex flex-col shadow-2xl">
                <div className="p-4 flex items-center justify-between border-b border-[#CFE4E3] dark:border-[#145250]">
-                  <h2 className="font-bold text-[#0A3D3B] dark:text-white">{t('edit_delivery_address', 'Adresse de livraison')}</h2>
+                  <h2 className="font-bold text-[#0A3D3B] dark:text-white">{t('checkout_page.edit_address', 'Adresse de livraison')}</h2>
                   <button onClick={() => setShowAddressEditor(false)} className="w-8 h-8 flex items-center justify-center bg-[#F5FAFA] dark:bg-[#062625] border border-[#CFE4E3] dark:border-[#145250] rounded-full text-[#5C807F] hover:text-[#0A3D3B] dark:text-[#9FC8C7] dark:hover:text-white transition">
                      <X size={16} />
                   </button>
@@ -837,18 +837,18 @@ export function PatientCheckout() {
                     className="w-full flex items-center justify-center gap-2 py-3.5 px-4 rounded-full font-bold transition disabled:opacity-50 cursor-pointer bg-[#D7F1EA] dark:bg-[#0E4A47] text-[#0A3D3B] dark:text-[#D7F1EA] hover:bg-[#CFE4E3]"
                  >
                     {isLocating ? <Loader2 size={18} className="animate-spin" /> : <MapPin size={18} className="text-[#0E7673] dark:text-[#38B794]" />}
-                    {isLocating ? t('locating', 'Géolocalisation en cours...') : t('use_current_location', 'Utiliser ma position actuelle (GPS)')}
+                    {isLocating ? t('checkout_page.locating', 'Géolocalisation en cours...') : t('checkout_page.use_gps', 'Utiliser ma position actuelle (GPS)')}
                  </button>
 
                  <div className="relative flex items-center py-2">
                     <div className="flex-grow border-t border-[#CFE4E3] dark:border-[#145250]"></div>
-                    <span className="shrink-0 mx-4 text-xs text-[#5C807F] dark:text-[#9FC8C7] font-bold uppercase">{t('or', 'OU')}</span>
+                    <span className="shrink-0 mx-4 text-xs text-[#5C807F] dark:text-[#9FC8C7] font-bold uppercase">{t('checkout_page.or', 'OU')}</span>
                     <div className="flex-grow border-t border-[#CFE4E3] dark:border-[#145250]"></div>
                  </div>
 
                  <div>
                     <label className="block text-xs font-bold text-[#0A3D3B] dark:text-[#D7F1EA] uppercase tracking-wider mb-2">
-                      {t('enter_address', 'Rechercher une adresse sur Google Maps')}
+                      {t('checkout_page.search_address', 'Rechercher une adresse sur Google Maps')}
                     </label>
                     <GooglePlacesAddressInput
                       value={addressLine}
@@ -857,7 +857,7 @@ export function PatientCheckout() {
                         if (newLat !== undefined) setAddressLat(newLat);
                         if (newLng !== undefined) setAddressLng(newLng);
                       }}
-                      placeholder="Tapez votre quartier, rue ou ville (ex: Bastos, Akwa, Bonanjo...)"
+                      placeholder={t('checkout_page.address_ph', 'Tapez votre quartier, rue ou ville (ex: Bastos, Akwa, Bonanjo...)')}
                     />
                  </div>
 
@@ -865,7 +865,7 @@ export function PatientCheckout() {
                    <div className="p-3 bg-[#F5FAFA] dark:bg-[#062625] rounded-xl border border-[#CFE4E3] dark:border-[#145250] text-xs text-[#0A3D3B] dark:text-[#D7F1EA] flex items-start gap-2">
                      <MapPin size={15} className="shrink-0 mt-0.5 text-[#0E7673] dark:text-[#38B794]" />
                      <div>
-                       <span className="font-bold block text-[#0A3D3B] dark:text-white">Adresse sélectionnée :</span>
+                       <span className="font-bold block text-[#0A3D3B] dark:text-white">{t('checkout_page.selected_address', 'Adresse sélectionnée :')}</span>
                        <span className="line-clamp-2">{addressLine}</span>
                      </div>
                    </div>
@@ -876,7 +876,7 @@ export function PatientCheckout() {
                      onClick={() => setShowAddressEditor(false)}
                      className="w-full bg-[#0E7673] hover:bg-[#0A5A58] text-white rounded-full font-bold py-3.5 shadow-md transition cursor-pointer"
                    >
-                     {t('save_address', 'Valider cette adresse')}
+                     {t('checkout_page.save_address', 'Valider cette adresse')}
                    </button>
                  </div>
                </div>

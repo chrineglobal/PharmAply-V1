@@ -66,7 +66,7 @@ function MapAutoCenter({ center }: { center: [number, number] }) {
 export function PatientTracking() {
   const navigate = useNavigate();
   const { id } = useParams();
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const { isAvailable: mapsAvailable, apiKey: mapsApiKey } = useGoogleMapsStatus();
   
   const [order, setOrder] = useState<any>(null);
@@ -89,7 +89,7 @@ export function PatientTracking() {
   const [ratingScore, setRatingScore] = useState(5);
   const [ratingHover, setRatingHover] = useState<number | null>(null);
   const [ratingComment, setRatingComment] = useState("");
-  const [selectedRatingTags, setSelectedRatingTags] = useState<string[]>(["Rapide ⚡", "Médicaments intacts 📦"]);
+  const [selectedRatingTags, setSelectedRatingTags] = useState<string[]>(["tag_fast", "tag_intact"]);
   const [selectedTip, setSelectedTip] = useState<number>(0);
   const [isSubmittingRating, setIsSubmittingRating] = useState(false);
   const [loadingRatings, setLoadingRatings] = useState(false);
@@ -233,29 +233,31 @@ export function PatientTracking() {
   // Status timeline dates
   const getTimelineDate = (type: string) => {
     if (!order) return "";
+    const localeTag = i18n.language?.startsWith('ar') ? 'ar-MA' : i18n.language?.startsWith('en') ? 'en-US' : 'fr-FR';
     const extractDate = (dateField: any) => {
       const parsed = parseDate(dateField);
       if (!parsed) return "";
-      return parsed.toLocaleString('fr-FR', { hour: '2-digit', minute: '2-digit' });
+      return parsed.toLocaleString(localeTag, { hour: '2-digit', minute: '2-digit' });
     };
 
-    if (type === 'placed') return extractDate(order.createdAt) || "Aujourd'hui";
-    if (type === 'approved') return extractDate(order.approvedAt || order.acceptedAt) || (isApproved ? "Validée" : "En cours");
-    if (type === 'preparing') return extractDate(order.preparedAt || order.acceptedAt) || (['preparing', 'driver_assigned', 'out_for_delivery', 'ready', 'ready_for_pickup', 'delivered'].includes(order.status) ? "En cours..." : "");
-    if (type === 'out') return extractDate(order.dispatchedAt || order.outForDeliveryAt) || (['driver_assigned', 'out_for_delivery', 'delivered'].includes(order.status) ? "En cours de route" : "");
-    if (type === 'ready') return extractDate(order.readyAt) || (['ready', 'ready_for_pickup', 'delivered'].includes(order.status) ? "Prêt" : "");
-    if (type === 'delivered') return extractDate(order.deliveredAt) || (order.status === 'delivered' ? "Livré avec succès" : "En attente");
+    if (type === 'placed') return extractDate(order.createdAt) || t('tracking_page.today');
+    if (type === 'approved') return extractDate(order.approvedAt || order.acceptedAt) || (isApproved ? t('tracking_page.validated') : t('tracking_page.in_progress'));
+    if (type === 'preparing') return extractDate(order.preparedAt || order.acceptedAt) || (['preparing', 'driver_assigned', 'out_for_delivery', 'ready', 'ready_for_pickup', 'delivered'].includes(order.status) ? t('tracking_page.in_progress_dots') : "");
+    if (type === 'out') return extractDate(order.dispatchedAt || order.outForDeliveryAt) || (['driver_assigned', 'out_for_delivery', 'delivered'].includes(order.status) ? t('tracking_page.on_the_way') : "");
+    if (type === 'ready') return extractDate(order.readyAt) || (['ready', 'ready_for_pickup', 'delivered'].includes(order.status) ? t('tracking_page.ready') : "");
+    if (type === 'delivered') return extractDate(order.deliveredAt) || (order.status === 'delivered' ? t('tracking_page.delivered_ok') : t('tracking_page.pending'));
     return "";
   };
 
   // Driver details (Real data only)
-  const driverName = driver?.name || driver?.fullName || driver?.nom || order?.driverName || "Livreur Assigné";
+  const driverName = driver?.name || driver?.fullName || driver?.nom || order?.driverName || t('tracking_page.assigned_driver');
   const driverFirstName = driverName.split(' ')[0];
-  const driverRating = driver?.rating !== undefined ? Number(driver.rating).toFixed(2).replace('.', ',') : "4.9";
+  const driverRating = driver?.rating !== undefined ? Number(driver.rating).toFixed(2).replace('.', i18n.language?.startsWith('fr') ? ',' : '.') : "4.9";
   const driverPhone = driver?.phone || driver?.phoneNumber || order?.driverPhone || "";
   const driverPhoto = driver?.photoURL || driver?.photoUrl || driver?.avatarUrl || driver?.photo || order?.driverPhoto || null;
-  const vehicleTypeLabel = driver?.vehicleType === 'car' ? 'Voiture' : 'Moto';
-  const vehicleModel = driver?.vehicleModel || driver?.vehicleDetails?.model || (vehicleTypeLabel === 'Moto' ? 'Moto de livraison' : 'Véhicule de livraison');
+  const isCar = driver?.vehicleType === 'car';
+  const vehicleTypeLabel = isCar ? t('tracking_page.car') : t('tracking_page.moto');
+  const vehicleModel = driver?.vehicleModel || driver?.vehicleDetails?.model || (isCar ? t('tracking_page.car_label') : t('tracking_page.moto_label'));
   const vehiclePlate = driver?.vehiclePlate || driver?.vehicleDetails?.plate || 'LT ---';
   const deliveryOtp = order?.deliveryOtp || order?.pickupOtp || order?.id?.slice(-4)?.toUpperCase() || '----';
 
@@ -317,11 +319,11 @@ export function PatientTracking() {
         }
       }
 
-      toast.success("Merci ! Votre avis a été enregistré avec succès ⭐");
+      toast.success(t('tracking_page.toast_rating_ok'));
       setShowRatingModal(false);
     } catch (error) {
       console.error("Error saving rating:", error);
-      toast.error("Impossible d'enregistrer l'avis. Veuillez réessayer.");
+      toast.error(t('tracking_page.toast_rating_err'));
     } finally {
       setIsSubmittingRating(false);
     }
@@ -336,33 +338,33 @@ export function PatientTracking() {
         productRatingsSubmittedAt: serverTimestamp(),
         updatedAt: serverTimestamp()
       });
-      toast.success("Avis sur les produits enregistrés !");
+      toast.success(t('tracking_page.toast_prod_rating_ok'));
       setShowProductRatingModal(false);
     } catch (e) {
       console.error(e);
-      toast.error("Erreur lors de l'enregistrement des avis.");
+      toast.error(t('tracking_page.toast_prod_rating_err'));
     } finally {
       setLoadingRatings(false);
     }
   };
 
   const statuses = isPickup ? [
-    { label: "Commande validée", date: getTimelineDate('placed'), completed: true, icon: CheckCircle },
-    { label: "Préparation par la pharmacie", date: getTimelineDate('preparing'), completed: ['preparing', 'ready_for_pickup', 'ready', 'delivered'].includes(order?.status), active: order?.status === 'pending', icon: Package },
-    { label: "Prête pour retrait en officine", date: getTimelineDate('ready'), completed: order?.status === 'delivered' || order?.status === 'ready' || order?.status === 'ready_for_pickup', active: order?.status === 'preparing', icon: Store },
-    { label: "Médicaments retirés", date: order?.status === 'delivered' ? getTimelineDate('delivered') : "En attente", completed: order?.status === 'delivered', icon: CheckCircle },
+    { label: t('tracking_page.step_pickup_1'), date: getTimelineDate('placed'), completed: true, icon: CheckCircle },
+    { label: t('tracking_page.step_pickup_2'), date: getTimelineDate('preparing'), completed: ['preparing', 'ready_for_pickup', 'ready', 'delivered'].includes(order?.status), active: order?.status === 'pending', icon: Package },
+    { label: t('tracking_page.step_pickup_3'), date: getTimelineDate('ready'), completed: order?.status === 'delivered' || order?.status === 'ready' || order?.status === 'ready_for_pickup', active: order?.status === 'preparing', icon: Store },
+    { label: t('tracking_page.step_pickup_4'), date: order?.status === 'delivered' ? getTimelineDate('delivered') : t('tracking_page.pending'), completed: order?.status === 'delivered', icon: CheckCircle },
   ] : [
-    { label: "Commande enregistrée & payée", date: getTimelineDate('placed'), completed: true, icon: CheckCircle },
-    { label: "Approbation & préparation pharmacie", date: getTimelineDate('preparing'), completed: isApproved, active: !isApproved, icon: Package },
-    { label: "Livreur assigné & en route", date: (eta !== null && eta > 0) ? `Arrive dans ~${eta} min` : getTimelineDate('out'), completed: order?.status === 'delivered', active: isApproved && hasAssignedDriver, icon: Bike },
-    { label: "Remis en main propre", date: order?.status === 'delivered' ? getTimelineDate('delivered') : "En attente", completed: order?.status === 'delivered', icon: Home },
+    { label: t('tracking_page.step_del_1'), date: getTimelineDate('placed'), completed: true, icon: CheckCircle },
+    { label: t('tracking_page.step_del_2'), date: getTimelineDate('preparing'), completed: isApproved, active: !isApproved, icon: Package },
+    { label: t('tracking_page.step_del_3'), date: (eta !== null && eta > 0) ? t('tracking_page.arrive_in', { eta }) : getTimelineDate('out'), completed: order?.status === 'delivered', active: isApproved && hasAssignedDriver, icon: Bike },
+    { label: t('tracking_page.step_del_4'), date: order?.status === 'delivered' ? getTimelineDate('delivered') : t('tracking_page.pending'), completed: order?.status === 'delivered', icon: Home },
   ];
 
   if (loading) {
     return (
       <div className="flex-1 bg-[#F5FAFA] dark:bg-[#062625] flex flex-col items-center justify-center p-6 text-center">
         <RefreshCw className="w-8 h-8 text-[#0E7673] dark:text-[#38B794] animate-spin mb-3" />
-        <p className="text-sm font-bold text-[#0A3D3B] dark:text-[#D7F1EA]">Chargement des informations de suivi...</p>
+        <p className="text-sm font-bold text-[#0A3D3B] dark:text-[#D7F1EA]">{t('tracking_page.loading')}</p>
       </div>
     );
   }
@@ -371,10 +373,10 @@ export function PatientTracking() {
     return (
       <div className="flex-1 bg-[#F5FAFA] dark:bg-[#062625] flex flex-col items-center justify-center p-6 text-center space-y-4">
         <AlertCircle className="w-12 h-12 text-amber-500" />
-        <h2 className="text-lg font-bold text-[#0A3D3B] dark:text-white">Commande introuvable</h2>
-        <p className="text-xs text-[#5C807F] dark:text-[#9FC8C7] max-w-xs">Cette commande n'existe pas ou vous n'avez pas l'autorisation d'y accéder.</p>
+        <h2 className="text-lg font-bold text-[#0A3D3B] dark:text-white">{t('tracking_page.not_found_title')}</h2>
+        <p className="text-xs text-[#5C807F] dark:text-[#9FC8C7] max-w-xs">{t('tracking_page.not_found_desc')}</p>
         <button onClick={() => navigate('/patient/orders')} className="px-6 py-2.5 bg-[#0E7673] hover:bg-[#0A5A58] text-white text-xs font-bold rounded-full transition">
-          Retour aux commandes
+          {t('tracking_page.back_to_orders')}
         </button>
       </div>
     );
@@ -401,9 +403,9 @@ export function PatientTracking() {
             shouldShowWaitingScreen ? 'bg-amber-400' : 'bg-[#38B794]'
           }`}></span>
           <span className="text-xs font-black tracking-wide text-[#0E7673] dark:text-[#D7F1EA] uppercase">
-            {order?.status === 'delivered' ? 'Livraison effectuée' : 
-             isPickup ? 'Retrait Officine' : 
-             shouldShowWaitingScreen ? 'En attente pharmacie' : 'Livraison en direct'}
+            {order?.status === 'delivered' ? t('tracking_page.badge_delivered') : 
+             isPickup ? t('tracking_page.badge_pickup') : 
+             shouldShowWaitingScreen ? t('tracking_page.badge_waiting') : t('tracking_page.badge_live')}
           </span>
         </div>
 
@@ -411,7 +413,7 @@ export function PatientTracking() {
           id="btn-open-details-top"
           onClick={() => setShowDetailsDrawer(true)}
           className="w-11 h-11 flex items-center justify-center bg-white/95 dark:bg-[#0A3D3B]/95 backdrop-blur-md rounded-full border border-[#CFE4E3] dark:border-[#145250] shadow-md text-[#0A3D3B] dark:text-white hover:bg-[#D7F1EA] dark:hover:bg-[#0E4A47] transition active:scale-95"
-          title="Détails de la commande"
+          title={t('tracking_page.details_title')}
         >
           <FileText size={18} />
         </button>
@@ -433,13 +435,13 @@ export function PatientTracking() {
               <div>
                 <h2 className="text-xl font-extrabold text-[#0A3D3B] dark:text-white tracking-tight">
                   {!isApproved 
-                    ? "En attente de l'approbation de la pharmacie" 
-                    : "Recherche d'un livreur en cours..."}
+                    ? t('tracking_page.waiting_approval_title')
+                    : t('tracking_page.searching_driver_title')}
                 </h2>
                 <p className="text-xs text-[#5C807F] dark:text-[#9FC8C7] mt-1 max-w-sm mx-auto leading-relaxed">
                   {!isApproved
-                    ? "L'officine certifiée vérifie la conformité de vos ordonnances et prépare votre colis sécurisé."
-                    : "Votre commande est approuvée et prête ! Un coursier certifié va être assigné d'un instant à l'autre."}
+                    ? t('tracking_page.waiting_approval_desc')
+                    : t('tracking_page.searching_driver_desc')}
                 </p>
               </div>
 
@@ -450,12 +452,12 @@ export function PatientTracking() {
                       <Store size={18} />
                     </div>
                     <div>
-                      <p className="text-xs font-bold text-[#0A3D3B] dark:text-white">{pharmacy.name || 'Pharmacie Partenaire'}</p>
-                      <p className="text-[11px] text-[#5C807F] dark:text-[#9FC8C7]">{pharmacy.address || 'Officine locale certifiée'}</p>
+                      <p className="text-xs font-bold text-[#0A3D3B] dark:text-white">{pharmacy.name || t('tracking_page.partner_pharmacy')}</p>
+                      <p className="text-[11px] text-[#5C807F] dark:text-[#9FC8C7]">{pharmacy.address || t('tracking_page.certified_pharmacy')}</p>
                     </div>
                   </div>
                   <span className="px-2.5 py-1 bg-[#D7F1EA] text-[#0A3D3B] dark:bg-[#0E4A47] dark:text-[#D7F1EA] text-[10px] font-bold rounded-full border border-[#CFE4E3] dark:border-[#145250]">
-                    {!isApproved ? "En cours" : "Prête"}
+                    {!isApproved ? t('tracking_page.in_progress') : t('tracking_page.ready_fem')}
                   </span>
                 </div>
               )}
@@ -463,7 +465,7 @@ export function PatientTracking() {
 
             <div className="bg-white dark:bg-[#0A3D3B] border border-[#CFE4E3] dark:border-[#145250] p-6 rounded-3xl shadow-sm space-y-4">
               <h3 className="text-xs font-black uppercase tracking-wider text-[#5C807F] dark:text-[#9FC8C7]">
-                Progression de votre commande
+                {t('tracking_page.order_progress')}
               </h3>
 
               <div className="space-y-4">
@@ -472,8 +474,8 @@ export function PatientTracking() {
                     <Check size={14} strokeWidth={3} />
                   </div>
                   <div>
-                    <p className="text-xs font-bold text-[#0A3D3B] dark:text-white">Commande transmise & enregistrée</p>
-                    <p className="text-[11px] text-[#5C807F] dark:text-[#9FC8C7]">Paiement validé avec succès</p>
+                    <p className="text-xs font-bold text-[#0A3D3B] dark:text-white">{t('tracking_page.prog_1_title')}</p>
+                    <p className="text-[11px] text-[#5C807F] dark:text-[#9FC8C7]">{t('tracking_page.prog_1_desc')}</p>
                   </div>
                 </div>
 
@@ -484,9 +486,9 @@ export function PatientTracking() {
                     {isApproved ? <Check size={14} strokeWidth={3} /> : <Clock size={14} />}
                   </div>
                   <div>
-                    <p className="text-xs font-bold text-[#0A3D3B] dark:text-white">Validation officinale par le pharmacien</p>
+                    <p className="text-xs font-bold text-[#0A3D3B] dark:text-white">{t('tracking_page.prog_2_title')}</p>
                     <p className="text-[11px] text-[#5C807F] dark:text-[#9FC8C7]">
-                      {isApproved ? "Ordonnance & médicaments validés" : "Vérification du stock et scellage en cours"}
+                      {isApproved ? t('tracking_page.prog_2_ok') : t('tracking_page.prog_2_wait')}
                     </p>
                   </div>
                 </div>
@@ -499,10 +501,10 @@ export function PatientTracking() {
                   </div>
                   <div>
                     <p className={`text-xs font-bold ${hasAssignedDriver ? 'text-[#0A3D3B] dark:text-white' : 'text-[#5C807F] dark:text-[#9FC8C7]'}`}>
-                      Attribution du livreur certifié
+                      {t('tracking_page.prog_3_title')}
                     </p>
                     <p className="text-[11px] text-[#5C807F] dark:text-[#9FC8C7]">
-                      {hasAssignedDriver ? "Chauffeur en route vers l'officine" : "La carte GPS s'activera automatiquement dès l'assignation"}
+                      {hasAssignedDriver ? t('tracking_page.prog_3_ok') : t('tracking_page.prog_3_wait')}
                     </p>
                   </div>
                 </div>
@@ -514,14 +516,14 @@ export function PatientTracking() {
                 onClick={() => setShowDetailsDrawer(true)}
                 className="flex-1 py-3.5 bg-white dark:bg-[#0A3D3B] border border-[#CFE4E3] dark:border-[#145250] text-[#0A3D3B] dark:text-[#D7F1EA] rounded-full text-xs font-bold flex items-center justify-center gap-2 shadow-sm transition active:scale-95"
               >
-                <ShoppingBag size={16} className="text-[#0E7673] dark:text-[#38B794]" /> Détails commande
+                <ShoppingBag size={16} className="text-[#0E7673] dark:text-[#38B794]" /> {t('tracking_page.btn_details')}
               </button>
 
               <button
                 onClick={() => navigate(`/patient/messages/${order.id}`)}
                 className="flex-1 py-3.5 bg-[#0E7673] hover:bg-[#0A5A58] text-white rounded-full text-xs font-bold flex items-center justify-center gap-2 shadow-sm transition active:scale-95"
               >
-                <MessageSquare size={16} /> Contacter pharmacie
+                <MessageSquare size={16} /> {t('tracking_page.btn_contact_pharmacy')}
               </button>
             </div>
 
@@ -578,23 +580,23 @@ export function PatientTracking() {
                       <div className="w-14 h-14 rounded-2xl bg-[#38B794]/15 border border-[#38B794]/40 flex items-center justify-center text-[#38B794] shadow-lg">
                         <Bike size={28} />
                       </div>
-                      <span className="text-xs font-bold text-[#D7F1EA]">{driver?.name || 'Coursier'}</span>
+                      <span className="text-xs font-bold text-[#D7F1EA]">{driver?.name || t('tracking_page.courier')}</span>
                     </div>
                     <div className="flex flex-col items-center">
                       <div className="w-20 border-t-2 border-dashed border-[#38B794]/60 my-auto"></div>
-                      <span className="text-[10px] font-mono text-[#38B794] mt-1 font-bold tabular-nums">{eta ? `${eta} min` : 'En route'}</span>
+                      <span className="text-[10px] font-mono text-[#38B794] mt-1 font-bold tabular-nums">{eta ? `${eta} min` : t('tracking_page.en_route')}</span>
                     </div>
                     <div className="flex flex-col items-center gap-1.5">
                       <div className="w-14 h-14 rounded-2xl bg-[#0E7673]/40 border border-[#38B794]/50 flex items-center justify-center text-[#D7F1EA] shadow-lg">
                         <Home size={28} />
                       </div>
-                      <span className="text-xs font-bold text-[#D7F1EA]">Votre Adresse</span>
+                      <span className="text-xs font-bold text-[#D7F1EA]">{t('tracking_page.your_address')}</span>
                     </div>
                   </div>
                   <div className="pt-2">
                     <span className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full text-xs font-semibold bg-[#0A3D3B] text-[#D7F1EA] border border-[#145250]">
                       <span className="w-2 h-2 rounded-full bg-[#38B794]"></span>
-                      Suivi GPS en temps réel actif
+                      {t('tracking_page.gps_active')}
                     </span>
                   </div>
                 </div>
@@ -608,9 +610,9 @@ export function PatientTracking() {
               <div className="w-14 h-14 bg-[#0E7673] text-white rounded-2xl flex items-center justify-center mx-auto shadow-sm">
                 <Store size={28} />
               </div>
-              <h2 className="text-xl font-black text-[#0A3D3B] dark:text-white">Retrait en Pharmacie</h2>
+              <h2 className="text-xl font-black text-[#0A3D3B] dark:text-white">{t('tracking_page.pickup_title')}</h2>
               <p className="text-xs text-[#0A3D3B]/80 dark:text-[#D7F1EA] max-w-xs mx-auto">
-                Vos médicaments sont préparés et scellés par l'officine partenaire certifiée.
+                {t('tracking_page.pickup_desc')}
               </p>
             </div>
 
@@ -618,21 +620,21 @@ export function PatientTracking() {
               <div className="bg-white dark:bg-[#0A3D3B] p-5 rounded-2xl border border-[#CFE4E3] dark:border-[#145250] shadow-sm space-y-3">
                 <div className="flex justify-between items-start">
                   <div>
-                    <h3 className="font-bold text-[#0A3D3B] dark:text-white text-base">{pharmacy.name || 'Pharmacie Partenaire'}</h3>
+                    <h3 className="font-bold text-[#0A3D3B] dark:text-white text-base">{pharmacy.name || t('tracking_page.partner_pharmacy')}</h3>
                     <p className="text-xs text-[#5C807F] dark:text-[#9FC8C7] mt-1 flex items-center gap-1">
                       <MapPin size={13} className="text-[#0E7673] dark:text-[#38B794]" />
-                      {pharmacy.address || 'Adresse de retrait'}
+                      {pharmacy.address || t('tracking_page.pickup_address_default')}
                     </p>
                   </div>
                   <span className="px-2.5 py-1 bg-[#D7F1EA] text-[#0A3D3B] dark:bg-[#0E4A47] dark:text-[#38B794] text-[10px] font-bold rounded-full border border-[#CFE4E3] dark:border-[#145250]">
-                    Prête au comptoir
+                    {t('tracking_page.ready_counter')}
                   </span>
                 </div>
 
                 <div className="flex gap-2 pt-2">
                   {pharmacy.phone && (
                     <a href={`tel:${pharmacy.phone}`} className="flex-1 py-2.5 bg-[#E7F1F1] dark:bg-[#062625] text-[#0A3D3B] dark:text-[#D7F1EA] rounded-full text-xs font-bold flex items-center justify-center gap-2 border border-[#CFE4E3] dark:border-[#145250]">
-                      <Phone size={14} className="text-[#0E7673] dark:text-[#38B794]" /> Appeler
+                      <Phone size={14} className="text-[#0E7673] dark:text-[#38B794]" /> {t('tracking_page.btn_call')}
                     </a>
                   )}
                   <a
@@ -641,7 +643,7 @@ export function PatientTracking() {
                     rel="noopener noreferrer"
                     className="flex-1 py-2.5 bg-[#0E7673] hover:bg-[#0A5A58] text-white rounded-full text-xs font-bold flex items-center justify-center gap-2"
                   >
-                    <Navigation size={14} /> Itinéraire
+                    <Navigation size={14} /> {t('tracking_page.btn_directions')}
                   </a>
                 </div>
               </div>
@@ -664,7 +666,7 @@ export function PatientTracking() {
               <div>
                 <div className="flex items-center gap-1">
                   <h3 className="font-extrabold text-[#0A3D3B] dark:text-white text-lg tracking-tight">
-                    {(eta !== null && eta > 0) ? `Arrive dans ~${eta} min` : 'Arrivé à destination !'}
+                    {(eta !== null && eta > 0) ? t('tracking_page.arrive_in', { eta }) : t('tracking_page.arrived_dest')}
                   </h3>
                   <ChevronRight size={18} className="text-[#5C807F] dark:text-[#9FC8C7]" />
                 </div>
@@ -725,7 +727,7 @@ export function PatientTracking() {
                     className="w-full py-3 px-4 bg-[#FACC15] hover:bg-yellow-400 text-[#0A3D3B] rounded-full font-black text-xs flex items-center justify-center gap-1.5 shadow-md active:scale-95 transition"
                   >
                     <Star size={15} className="fill-[#0A3D3B]" />
-                    {order?.driverRating ? `Note: ${order.driverRating}/5` : 'Noter le livreur'}
+                    {order?.driverRating ? t('tracking_page.rate_value', { rating: order.driverRating }) : t('tracking_page.rate_driver_btn')}
                   </button>
                 </div>
               ) : (
@@ -735,12 +737,12 @@ export function PatientTracking() {
                     id="btn-contact-driver"
                     onClick={() => setShowContactModal(true)}
                     className="w-14 h-14 rounded-full bg-[#E7F1F1] dark:bg-[#062625] hover:bg-[#D7F1EA] dark:hover:bg-[#0E4A47] text-[#0A3D3B] dark:text-white border border-[#CFE4E3] dark:border-[#145250] flex items-center justify-center shadow-sm transition active:scale-95"
-                    title="Contacter le livreur"
+                    title={t('tracking_page.contact_driver_title')}
                   >
                     <Phone size={22} className="text-[#0E7673] dark:text-[#38B794]" />
                   </button>
                   <span className="text-[11px] font-bold text-[#5C807F] dark:text-[#9FC8C7] mt-1.5">
-                    Contact
+                    {t('tracking_page.contact')}
                   </span>
                 </div>
               )}
@@ -751,7 +753,7 @@ export function PatientTracking() {
                   id="btn-details-drawer"
                   onClick={() => setShowDetailsDrawer(true)}
                   className="w-14 h-14 rounded-full bg-[#E7F1F1] dark:bg-[#062625] hover:bg-[#D7F1EA] dark:hover:bg-[#0E4A47] text-[#0A3D3B] dark:text-white border border-[#CFE4E3] dark:border-[#145250] flex items-center justify-center shadow-sm transition active:scale-95"
-                  title="Afficher les détails de la commande"
+                  title={t('tracking_page.details_title')}
                 >
                   <div className="flex flex-col gap-1 items-center justify-center">
                     <span className="w-5 h-0.5 bg-[#0A3D3B] dark:bg-[#D7F1EA] rounded-full"></span>
@@ -760,7 +762,7 @@ export function PatientTracking() {
                   </div>
                 </button>
                 <span className="text-[11px] font-bold text-[#5C807F] dark:text-[#9FC8C7] mt-1.5">
-                  Détails
+                  {t('tracking_page.details_short')}
                 </span>
               </div>
 
@@ -781,7 +783,7 @@ export function PatientTracking() {
                 </div>
                 <div>
                   <h4 className="font-bold text-sm text-[#0A3D3B] dark:text-white">{driverName}</h4>
-                  <p className="text-[11px] text-[#5C807F] dark:text-[#9FC8C7]">Livreur certifié PharmAply</p>
+                  <p className="text-[11px] text-[#5C807F] dark:text-[#9FC8C7]">{t('tracking_page.certified_driver')}</p>
                 </div>
               </div>
               <button onClick={() => setShowContactModal(false)} className="w-8 h-8 rounded-full bg-[#F5FAFA] dark:bg-[#062625] text-[#5C807F] hover:text-[#0A3D3B] dark:text-[#9FC8C7] dark:hover:text-white flex items-center justify-center transition">
@@ -796,7 +798,7 @@ export function PatientTracking() {
                   className="w-full py-3.5 px-4 bg-[#0E7673] hover:bg-[#0A5A58] text-white rounded-full font-bold text-sm flex items-center justify-center gap-2 shadow-sm transition"
                 >
                   <PhoneCall size={18} />
-                  Appeler ({driverPhone})
+                  {t('tracking_page.call_phone', { phone: driverPhone })}
                 </a>
               )}
 
@@ -808,7 +810,7 @@ export function PatientTracking() {
                 className="w-full py-3.5 px-4 bg-[#E7F1F1] dark:bg-[#062625] hover:bg-[#D7F1EA] dark:hover:bg-[#0E4A47] text-[#0A3D3B] dark:text-[#D7F1EA] border border-[#CFE4E3] dark:border-[#145250] rounded-full font-bold text-sm flex items-center justify-center gap-2 transition"
               >
                 <MessageSquare size={18} className="text-[#0E7673] dark:text-[#38B794]" />
-                Message dans l'application
+                {t('tracking_page.in_app_message')}
               </button>
             </div>
           </div>
@@ -825,7 +827,7 @@ export function PatientTracking() {
               <div className="flex items-center gap-2">
                 <div className="w-2.5 h-2.5 rounded-full bg-[#38B794]"></div>
                 <h3 className="font-extrabold text-[#0A3D3B] dark:text-white text-base">
-                  Suivi de Commande #{order?.id?.slice(0, 8) || id?.slice(0, 8)}
+                  {t('tracking_page.tracking_header', { code: order?.id?.slice(0, 8) || id?.slice(0, 8) })}
                 </h3>
               </div>
               <button 
@@ -847,7 +849,7 @@ export function PatientTracking() {
                   </div>
                   <div>
                     <p className="text-[11px] font-bold text-amber-900 dark:text-amber-300 uppercase tracking-wide">
-                      Code de remise sécurisée
+                      {t('tracking_page.pin_title')}
                     </p>
                     <p className="text-xl font-black text-amber-950 dark:text-amber-200 tracking-widest mt-0.5">
                       {deliveryOtp}
@@ -860,13 +862,13 @@ export function PatientTracking() {
                   className="px-3.5 py-2 bg-white dark:bg-[#0A3D3B] border border-amber-200 dark:border-[#145250] rounded-full text-xs font-bold text-[#0A3D3B] dark:text-[#D7F1EA] flex items-center gap-1.5 shadow-sm active:scale-95"
                 >
                   {copiedOtp ? <Check size={14} className="text-[#0E7673] dark:text-[#38B794]" /> : <Copy size={14} />}
-                  {copiedOtp ? 'Copié' : 'Copier'}
+                  {copiedOtp ? t('tracking_page.copied') : t('tracking_page.copy')}
                 </button>
               </div>
 
               {/* Timeline de livraison */}
               <div className="space-y-4">
-                <h4 className="font-bold text-[#0A3D3B] dark:text-white text-sm">Progression de la livraison</h4>
+                <h4 className="font-bold text-[#0A3D3B] dark:text-white text-sm">{t('tracking_page.delivery_progress')}</h4>
                 <div className="space-y-5 relative pl-2">
                   <div className="absolute left-[17px] top-[14px] bottom-[14px] w-0.5 bg-[#CFE4E3] dark:bg-[#145250]"></div>
                   {statuses.map((status, index) => {
@@ -895,8 +897,8 @@ export function PatientTracking() {
               {order?.items && order.items.length > 0 && (
                 <div className="space-y-3 pt-2 border-t border-[#CFE4E3] dark:border-[#145250]">
                   <div className="flex justify-between items-center">
-                    <h4 className="font-bold text-[#0A3D3B] dark:text-white text-sm">Contenu de la commande</h4>
-                    <span className="text-xs font-bold text-[#5C807F] dark:text-[#9FC8C7]">{order.items.length} article(s)</span>
+                    <h4 className="font-bold text-[#0A3D3B] dark:text-white text-sm">{t('tracking_page.order_contents')}</h4>
+                    <span className="text-xs font-bold text-[#5C807F] dark:text-[#9FC8C7]">{t('tracking_page.items_count', { count: order.items.length })}</span>
                   </div>
 
                   <div className="space-y-2 bg-[#F5FAFA] dark:bg-[#062625] p-4 rounded-2xl border border-[#CFE4E3] dark:border-[#145250]">
@@ -911,7 +913,7 @@ export function PatientTracking() {
                       </div>
                     ))}
                     <div className="pt-2 mt-2 border-t border-[#CFE4E3] dark:border-[#145250] flex justify-between items-center text-sm">
-                      <span className="font-black text-[#0A3D3B] dark:text-white">Total réglé</span>
+                      <span className="font-black text-[#0A3D3B] dark:text-white">{t('tracking_page.total_paid')}</span>
                       <span className="font-black text-[#0E7673] dark:text-[#38B794] text-base">
                         {formatCurrency(Number(order.total || 0))}
                       </span>
@@ -930,7 +932,7 @@ export function PatientTracking() {
                   className="w-full py-3.5 bg-[#E7F1F1] dark:bg-[#062625] hover:bg-[#D7F1EA] dark:hover:bg-[#0E4A47] text-[#0A3D3B] dark:text-white border border-[#CFE4E3] dark:border-[#145250] rounded-full font-bold text-xs flex items-center justify-center gap-2 transition"
                 >
                   <FileText size={16} className="text-[#0E7673] dark:text-[#38B794]" />
-                  Afficher / Télécharger la Facture Officielle
+                  {t('tracking_page.invoice_btn')}
                 </button>
               </div>
 
@@ -956,10 +958,10 @@ export function PatientTracking() {
             <div className="flex items-center justify-between border-b border-[#CFE4E3] dark:border-[#145250] pb-3.5">
               <div>
                 <h3 className="font-extrabold text-[#0A3D3B] dark:text-white text-base">
-                  Notez vos produits
+                  {t('tracking_page.rate_products_title')}
                 </h3>
                 <p className="text-xs text-[#5C807F] dark:text-[#9FC8C7]">
-                  Votre avis est précieux pour les autres patients
+                  {t('tracking_page.rate_products_sub')}
                 </p>
               </div>
               <button 
@@ -995,7 +997,7 @@ export function PatientTracking() {
                   </div>
                   
                   <textarea
-                    placeholder="Qu'avez-vous pensé de ce produit ?"
+                    placeholder={t('tracking_page.rate_products_placeholder')}
                     className="w-full bg-white dark:bg-[#062625] border border-[#CFE4E3] dark:border-[#145250] rounded-xl p-3 text-sm focus:ring-2 focus:ring-[#0E7673] outline-none resize-none placeholder-[#5C807F] dark:placeholder-[#9FC8C7] text-[#0A3D3B] dark:text-white"
                     rows={2}
                     value={productRatings[item.id]?.comment || ''}
@@ -1011,7 +1013,7 @@ export function PatientTracking() {
               className="w-full py-3.5 bg-[#0E7673] hover:bg-[#0A5A58] text-white rounded-full font-black text-sm flex items-center justify-center gap-2 shadow-lg transition disabled:opacity-50"
             >
               {loadingRatings ? <Loader2 size={18} className="animate-spin" /> : <ThumbsUp size={18} />}
-              {loadingRatings ? "Envoi en cours..." : "Soumettre les avis"}
+              {loadingRatings ? t('tracking_page.submitting') : t('tracking_page.submit_reviews')}
             </button>
           </div>
         </div>
@@ -1035,10 +1037,10 @@ export function PatientTracking() {
                 </div>
                 <div>
                   <h3 className="font-extrabold text-[#0A3D3B] dark:text-white text-base">
-                    Noter {driverFirstName}
+                    {t('tracking_page.rate_driver_name', { name: driverFirstName })}
                   </h3>
                   <p className="text-xs text-[#5C807F] dark:text-[#9FC8C7]">
-                    Votre avis aide à récompenser nos meilleurs livreurs
+                    {t('tracking_page.rate_driver_sub')}
                   </p>
                 </div>
               </div>
@@ -1073,41 +1075,41 @@ export function PatientTracking() {
                 })}
               </div>
               <div className="text-xs font-black text-[#0E7673] dark:text-[#38B794] tracking-wide uppercase">
-                {ratingScore === 5 && "Service Exceptionnel & Parfait"}
-                {ratingScore === 4 && "Très bonne livraison"}
-                {ratingScore === 3 && "Service Correct"}
-                {ratingScore === 2 && "Décevant"}
-                {ratingScore === 1 && "Insatisfaisant"}
+                {ratingScore === 5 && t('tracking_page.score_5')}
+                {ratingScore === 4 && t('tracking_page.score_4')}
+                {ratingScore === 3 && t('tracking_page.score_3')}
+                {ratingScore === 2 && t('tracking_page.score_2')}
+                {ratingScore === 1 && t('tracking_page.score_1')}
               </div>
             </div>
 
             {/* Critères / Tags rapides */}
             <div className="space-y-2">
               <label className="text-xs font-bold text-[#0A3D3B] dark:text-[#D7F1EA] block">
-                Qu'avez-vous particulièrement apprécié ?
+                {t('tracking_page.what_appreciated')}
               </label>
               <div className="flex flex-wrap gap-2">
                 {[
-                  "Ponctuel",
-                  "Courtois & Souriant",
-                  "Médicaments intacts",
-                  "Communication fluide",
-                  "Livraison ultra-rapide",
-                  "Respect des consignes"
-                ].map((tag) => {
-                  const isSelected = selectedRatingTags.includes(tag);
+                  "tag_punctual",
+                  "tag_courteous",
+                  "tag_intact",
+                  "tag_comm",
+                  "tag_fast",
+                  "tag_instructions"
+                ].map((tagKey) => {
+                  const isSelected = selectedRatingTags.includes(tagKey);
                   return (
                     <button
-                      key={tag}
+                      key={tagKey}
                       type="button"
-                      onClick={() => toggleRatingTag(tag)}
+                      onClick={() => toggleRatingTag(tagKey)}
                       className={`px-3 py-1.5 rounded-full text-xs font-bold transition border ${
                         isSelected 
                           ? "bg-[#0E7673] text-white border-[#0E7673]" 
                           : "bg-[#F5FAFA] dark:bg-[#062625] text-[#0A3D3B] dark:text-[#D7F1EA] border-[#CFE4E3] dark:border-[#145250] hover:bg-[#E7F1F1] dark:hover:bg-[#0E4A47]"
                       }`}
                     >
-                      {tag}
+                      {t(`tracking_page.${tagKey}`)}
                     </button>
                   );
                 })}
@@ -1117,13 +1119,13 @@ export function PatientTracking() {
             {/* Commentaire optionnel */}
             <div className="space-y-1.5">
               <label className="text-xs font-bold text-[#0A3D3B] dark:text-[#D7F1EA] block">
-                Laisser un commentaire (facultatif)
+                {t('tracking_page.comment_label')}
               </label>
               <textarea
                 rows={2}
                 value={ratingComment}
                 onChange={(e) => setRatingComment(e.target.value)}
-                placeholder="Ex: Livreur très professionnel et attentif..."
+                placeholder={t('tracking_page.comment_placeholder')}
                 className="w-full bg-[#F5FAFA] dark:bg-[#062625] border border-[#CFE4E3] dark:border-[#145250] rounded-2xl p-3 text-xs text-[#0A3D3B] dark:text-white placeholder-[#5C807F] dark:placeholder-[#9FC8C7] outline-none focus:ring-2 focus:ring-[#0E7673] transition resize-none"
               />
             </div>
@@ -1133,7 +1135,7 @@ export function PatientTracking() {
               <div className="flex items-center justify-between">
                 <span className="text-xs font-bold text-amber-900 dark:text-amber-300 flex items-center gap-1.5">
                   <Heart size={14} className="text-amber-600 fill-amber-600" />
-                  Ajouter un pourboire au livreur ?
+                  {t('tracking_page.tip_title')}
                 </span>
                 <span className="text-xs font-extrabold text-amber-900 dark:text-amber-300">
                   {selectedTip > 0 ? `${selectedTip} FCFA` : '0 FCFA'}
@@ -1151,7 +1153,7 @@ export function PatientTracking() {
                         : "bg-white dark:bg-[#0A3D3B] text-[#0A3D3B] dark:text-[#D7F1EA] border-amber-200/80 dark:border-[#145250] hover:bg-amber-50"
                     }`}
                   >
-                    {tip === 0 ? "Aucun" : `+${tip}`}
+                    {tip === 0 ? t('tracking_page.tip_none') : `+${tip}`}
                   </button>
                 ))}
               </div>
@@ -1170,7 +1172,7 @@ export function PatientTracking() {
                 ) : (
                   <>
                     <Star size={16} className="fill-[#FACC15] text-[#FACC15]" />
-                    Confirmer & Enregistrer ma note
+                    {t('tracking_page.confirm_rating')}
                   </>
                 )}
               </button>

@@ -271,10 +271,10 @@ export function Messages() {
                 id: m.relatedId,
                 type: 'patient',
                 title: (isFreelance || isPharmacist)
-                  ? (m.patientName || (isFromMe ? 'Patient' : m.senderName) || 'Patient')
-                  : (m.pharmacistName || m.pharmacyName || (!isFromMe ? m.senderName : 'Pharmacien Freelance') || 'Pharmacien Freelance'),
-                subtitle: 'Consultation en direct',
-                roleBadge: (isFreelance || isPharmacist) ? t('patient', 'Patient') : t('freelance_pharmacist', 'Pharmacien Freelance'),
+                  ? (m.patientName || (isFromMe ? t('patient', 'Patient') : m.senderName) || t('patient', 'Patient'))
+                  : (m.pharmacistName || m.pharmacyName || (!isFromMe ? m.senderName : t('freelance_pharmacist', 'Pharmacien')) || t('freelance_pharmacist', 'Pharmacien')),
+                subtitle: t('live_consultation', 'Consultation en direct'),
+                roleBadge: (isFreelance || isPharmacist) ? t('patient', 'Patient') : t('freelance_pharmacist', 'Pharmacien'),
                 photoUrl: isFromMe ? '' : (m.senderPhoto || ''),
                 partnerId: (isFreelance || isPharmacist) ? (m.patientId || '') : (m.pharmacistId || m.receiverId || ''),
                 partnerType: (isFreelance || isPharmacist) ? 'patient' : 'pharmacist'
@@ -376,8 +376,8 @@ export function Messages() {
             }
             return;
           } else if (consultFreelanceId) {
-            let docName = 'Pharmacien Freelance';
-            let docSubtitle = 'Consultation en direct';
+            let docName = t('freelance_pharmacist', 'Pharmacien');
+            let docSubtitle = t('live_consultation', 'Consultation en direct');
             let docPhone = '';
             let docPhoto = '';
             try {
@@ -397,7 +397,7 @@ export function Messages() {
                 type: 'patient',
                 title: docName,
                 subtitle: docSubtitle,
-                roleBadge: t('freelance_pharmacist', 'Pharmacien Freelance'),
+                roleBadge: t('freelance_pharmacist', 'Pharmacien'),
                 phone: docPhone,
                 photoUrl: docPhoto,
                 partnerId: consultFreelanceId,
@@ -760,7 +760,7 @@ export function Messages() {
               type="button"
               onClick={() => setMobileShowChat(false)} 
               className="md:hidden w-9 h-9 flex items-center justify-center bg-[#F5FAFA] dark:bg-[#062625] border border-[#CFE4E3] dark:border-[#145250] rounded-full hover:bg-[#E7F1F1] transition text-[#0A3D3B] dark:text-white"
-              title="Retour à la liste"
+              title={t('messages_back_list')}
             >
               <ArrowLeft size={18} />
             </button>
@@ -834,7 +834,7 @@ export function Messages() {
                     })
                   }
                   className="w-9 h-9 rounded-full flex items-center justify-center transition shadow-xs bg-[#E7F1F1] text-[#0E7673] dark:bg-[#0E4A47] dark:text-[#38B794] hover:bg-[#D7F1EA]"
-                  title="Appel audio"
+                  title={t('consult.audio_call', 'Appel audio')}
                 >
                   <Phone size={16} />
                 </button>
@@ -854,7 +854,7 @@ export function Messages() {
                     })
                   }
                   className="w-9 h-9 rounded-full flex items-center justify-center transition shadow-xs bg-[#0E7673] text-white hover:bg-[#0A5A58]"
-                  title="Appel vidéo"
+                  title={t('consult.video_call', 'Appel vidéo')}
                 >
                   <Video size={16} />
                 </button>

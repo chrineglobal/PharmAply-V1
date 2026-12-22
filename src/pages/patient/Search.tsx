@@ -266,18 +266,18 @@ export function PatientSearch() {
           <button
             type="button"
             onClick={() => navigate(-1)}
-            aria-label="Retour"
+            aria-label={t('search_page.back', 'Retour')}
             className="w-9 h-9 shrink-0 flex items-center justify-center bg-[#E7F1F1] dark:bg-[#062625] hover:bg-[#D7F1EA] dark:hover:bg-[#0E4A47] rounded-full transition-colors"
           >
             <ArrowLeft size={18} className="text-[#0A3D3B] dark:text-white" />
           </button>
           <h1 className="text-base font-bold text-[#0A3D3B] dark:text-white truncate">
-            Tous les médicaments
+            {t('search_page.title', 'Tous les médicaments')}
           </h1>
           <button
             type="button"
             onClick={() => navigate('/patient/cart')}
-            aria-label="Panier"
+            aria-label={t('search_page.cart', 'Panier')}
             className="relative w-9 h-9 shrink-0 flex items-center justify-center bg-[#E7F1F1] dark:bg-[#062625] hover:bg-[#D7F1EA] text-[#0A3D3B] dark:text-white rounded-full transition"
           >
             <ShoppingCart size={17} />
@@ -303,7 +303,7 @@ export function PatientSearch() {
               autoCapitalize="none"
               autoCorrect="off"
               spellCheck="false"
-              placeholder={t('search_products_desc', 'Que cherchez vous ?')}
+              placeholder={t('search_page.placeholder', 'Que cherchez-vous ?')}
               className="w-full min-h-[48px] bg-[#EEF6F5] dark:bg-[#062625] border border-[#CFE4E3] dark:border-[#145250] py-2.5 pl-12 pr-10 rounded-full text-sm focus:outline-none focus:ring-2 focus:ring-[#0E7673]/25 dark:focus:ring-[#38B794]/30 text-[#0A3D3B] dark:text-white placeholder-[#5C807F] dark:placeholder-[#9FC8C7]"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
@@ -318,7 +318,7 @@ export function PatientSearch() {
               <button
                 type="button"
                 onClick={() => setSearchQuery('')}
-                aria-label="Effacer"
+                aria-label={t('search_page.clear', 'Effacer')}
                 className="absolute right-3 text-[#5C807F] hover:text-[#0E7673] p-1"
               >
                 <X size={16} />
@@ -334,8 +334,8 @@ export function PatientSearch() {
                 detail: { query: searchQuery ? `Je cherche ${searchQuery} dans l'application` : undefined }
               }));
             }}
-            title="Aide & Support IA"
-            aria-label="Aide & Support IA"
+            title={t('search_page.ai_help', 'Aide & Support IA')}
+            aria-label={t('search_page.ai_help', 'Aide & Support IA')}
             className="w-11 h-11 shrink-0 flex items-center justify-center bg-[#0E7673] hover:bg-[#0A5A58] text-white rounded-full shadow-sm active:scale-95 transition"
           >
             <Sparkles size={17} />
@@ -356,15 +356,15 @@ export function PatientSearch() {
             <MapPin size={16} className="text-[#0E7673] dark:text-[#38B794] shrink-0" />
             <div className="min-w-0">
               <p className="font-bold text-xs sm:text-sm truncate">
-                Recherche multi-produits & Carte des officines
+                {t('search_page.multi_title', 'Recherche multi-produits & Carte des officines')}
               </p>
               <p className="text-[11px] text-[#5C807F] dark:text-[#9FC8C7] truncate">
-                Trouver une pharmacie avec tout votre panier en stock
+                {t('search_page.multi_sub', 'Trouver une pharmacie avec tout votre panier en stock')}
               </p>
             </div>
           </div>
           <span className="text-xs font-bold text-[#0E7673] dark:text-[#38B794] flex items-center gap-0.5 shrink-0">
-            Ouvrir <ArrowRight size={13} />
+            {t('search_page.open', 'Ouvrir')} <ArrowRight size={13} />
           </span>
         </button>
 
@@ -395,13 +395,13 @@ export function PatientSearch() {
           <div>
             <div className="flex items-center gap-2 mb-2">
               <Clock size={15} className="text-[#5C807F] dark:text-[#9FC8C7]" />
-              <h3 className="font-bold text-[#0A3D3B] dark:text-white text-xs uppercase tracking-wider">{t('recent_searches', 'Recherches récentes')}</h3>
+              <h3 className="font-bold text-[#0A3D3B] dark:text-white text-xs uppercase tracking-wider">{t('search_page.recent', 'Recherches récentes')}</h3>
             </div>
             <div className="flex flex-wrap gap-2">
               {recentSearches.map((sqStr, idx) => (
                 <div key={idx} onClick={() => setSearchQuery(sqStr)} className="inline-flex items-center gap-1.5 py-1.5 px-3 bg-white dark:bg-[#0A3D3B] border border-[#CFE4E3] dark:border-[#145250] rounded-full cursor-pointer text-xs font-medium text-[#0A3D3B] dark:text-[#D7F1EA] hover:border-[#0E7673]">
                   <span>{sqStr}</span>
-                  <button type="button" onClick={(e) => removeRecentSearch(e, sqStr)} aria-label="Supprimer" className="text-[#5C807F] hover:text-red-500">
+                  <button type="button" onClick={(e) => removeRecentSearch(e, sqStr)} aria-label={t('search_page.remove', 'Supprimer')} className="text-[#5C807F] hover:text-red-500">
                     <X size={13} />
                   </button>
                 </div>
@@ -412,28 +412,30 @@ export function PatientSearch() {
 
         {/* Liste des produits uniques classés par proximité */}
         {loading ? (
-          <p className="text-sm text-[#5C807F] dark:text-[#9FC8C7] text-center py-8">{t('loading_data', 'Chargement du catalogue...')}</p>
+          <p className="text-sm text-[#5C807F] dark:text-[#9FC8C7] text-center py-8">{t('search_page.loading', 'Chargement du catalogue...')}</p>
         ) : (
           <div>
             <div className="flex items-center justify-between mb-3">
               <div className="flex items-center gap-2">
                 <Pill size={17} className="text-[#0E7673] dark:text-[#38B794]" />
                 <h3 className="font-bold text-[#0A3D3B] dark:text-white text-sm sm:text-base">
-                  {searchQuery ? t('relevant_products', 'Résultats') : t('suggested_products', 'Disponibles près de vous')}
+                  {searchQuery ? t('search_page.results', 'Résultats') : t('search_page.nearby', 'Disponibles près de vous')}
                 </h3>
               </div>
               <span className="text-xs font-semibold text-[#5C807F] dark:text-[#9FC8C7] tabular-nums">
-                {filteredProducts.length} référence{filteredProducts.length > 1 ? 's' : ''}
+                {filteredProducts.length > 1
+                  ? t('search_page.refs_other', '{{count}} références', { count: filteredProducts.length })
+                  : t('search_page.refs_one', '1 référence')}
               </span>
             </div>
 
             {filteredProducts.length === 0 ? (
               <div className="text-center py-12 bg-white dark:bg-[#0A3D3B] rounded-2xl border border-[#CFE4E3] dark:border-[#145250] p-6">
                 <p className="text-[#0A3D3B] dark:text-white font-semibold mb-1">
-                  {t('no_results', 'Aucun médicament trouvé')}
+                  {t('search_page.no_results', 'Aucun médicament trouvé')}
                 </p>
                 <p className="text-xs text-[#5C807F] dark:text-[#9FC8C7]">
-                  {t('no_results_desc', 'Essayez un autre mot-clé ou filtrez par catégorie.')}
+                  {t('search_page.no_results_desc', 'Essayez un autre mot-clé ou filtrez par catégorie.')}
                 </p>
               </div>
             ) : searchQuery.trim().length > 0 ? (
@@ -481,7 +483,7 @@ export function PatientSearch() {
                           is_prescription_required: product.is_prescription_required,
                         }, 1);
                       }}
-                      aria-label={`Ajouter ${product.commercial_name || product.name}`}
+                      aria-label={t('search_page.add_item', 'Ajouter {{name}}', { name: product.commercial_name || product.name })}
                       className="w-9 h-9 rounded-full bg-[#0E7673] hover:bg-[#0A5A58] text-white flex items-center justify-center shrink-0 active:scale-95 transition"
                     >
                       <Plus size={18} strokeWidth={2.5} />
@@ -521,11 +523,11 @@ export function PatientSearch() {
                 {cartCount}
               </span>
               <span className="text-xs sm:text-sm font-bold truncate">
-                Voir le panier · <span className="tabular-nums">{formatCurrency(cartTotal)}</span>
+                {t('search_page.view_cart', 'Voir le panier')} · <span className="tabular-nums">{formatCurrency(cartTotal)}</span>
               </span>
             </div>
             <span className="text-xs font-extrabold flex items-center gap-1 text-[#D7F1EA] shrink-0">
-              Commander <ArrowRight size={14} />
+              {t('search_page.order_now', 'Commander')} <ArrowRight size={14} />
             </span>
           </button>
         </div>

@@ -58,11 +58,11 @@ export function ForgetPassword() {
     setLoading(true);
     try {
       await sendPasswordResetEmail(auth, email);
-      toast.success("E-mail de vérification envoyé !");
+      toast.success(t("forgot_pwd.sent_toast", "E-mail de vérification envoyé !"));
       setIsSent(true);
       setCountdown(45);
     } catch (error: any) {
-      toast.error(error.message || "Impossible d'envoyer l'e-mail de réinitialisation.");
+      toast.error(error.message || t("forgot_pwd.send_error", "Impossible d'envoyer l'e-mail de réinitialisation."));
       console.error(error);
     } finally {
       setLoading(false);
@@ -72,21 +72,21 @@ export function ForgetPassword() {
   const handleUpdatePassword = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!newPassword || newPassword.length < 6) {
-      toast.error("Le mot de passe doit contenir au moins 6 caractères.");
+      toast.error(t("forgot_pwd.pwd_min_length", "Le mot de passe doit contenir au moins 6 caractères."));
       return;
     }
     if (newPassword !== confirmPassword) {
-      toast.error("Les mots de passe ne correspondent pas.");
+      toast.error(t("forgot_pwd.pwd_mismatch", "Les mots de passe ne correspondent pas."));
       return;
     }
 
     setLoading(true);
     try {
       await updatePassword(auth, newPassword);
-      toast.success("Mot de passe mis à jour avec succès !");
+      toast.success(t("forgot_pwd.pwd_updated", "Mot de passe mis à jour avec succès !"));
       navigate("/");
     } catch (error: any) {
-      toast.error(error.message || "Impossible de mettre à jour le mot de passe.");
+      toast.error(error.message || t("forgot_pwd.pwd_update_error", "Impossible de mettre à jour le mot de passe."));
       console.error(error);
     } finally {
       setLoading(false);
@@ -102,14 +102,14 @@ export function ForgetPassword() {
         <button
           type="button"
           onClick={() => (isSent && !isRecovery ? setIsSent(false) : navigate(-1))}
-          aria-label="Retour"
+          aria-label={t("forgot_pwd.back", "Retour")}
           className="p-2 -ml-2 text-[#0A3D3B] dark:text-white hover:bg-[#E7F1F1] dark:hover:bg-[#0A3D3B] rounded-full transition"
         >
           <ArrowLeft size={22} />
         </button>
         {isSent && !isRecovery && (
           <span className="text-sm font-bold text-[#0A3D3B] dark:text-white">
-            Vérification par e-mail
+            {t("forgot_pwd.email_verification", "Vérification par e-mail")}
           </span>
         )}
         <div className="w-9" />
@@ -119,19 +119,17 @@ export function ForgetPassword() {
         {isRecovery ? (
           /* New Password Screen (Figma Screenshot 1 frame 7) */
           <div className="flex flex-col flex-1">
-            <h1 className="text-[28px] font-bold text-[#0E7673] dark:text-[#E7F1F1] leading-tight mb-2">
-              Nouveau
-              <br />
-              mot de passe
+            <h1 className="text-[28px] font-bold text-[#0E7673] dark:text-[#E7F1F1] leading-tight mb-2 whitespace-pre-line">
+              {t("forgot_pwd.new_password_title", "Nouveau\nmot de passe")}
             </h1>
             <p className="text-xs text-[#5C807F] dark:text-[#9FC8C7] mb-8 leading-relaxed">
-              Choisissez un nouveau mot de passe sécurisé dont vous vous souviendrez.
+              {t("forgot_pwd.new_password_desc", "Choisissez un nouveau mot de passe sécurisé dont vous vous souviendrez.")}
             </p>
 
             <form onSubmit={handleUpdatePassword} className="space-y-4">
               <div>
                 <label className="block text-[11px] font-bold text-[#5C807F] dark:text-[#9FC8C7] mb-1.5 ml-1">
-                  Nouveau mot de passe
+                  {t("forgot_pwd.new_password_label", "Nouveau mot de passe")}
                 </label>
                 <div className="relative">
                   <Lock
@@ -142,7 +140,7 @@ export function ForgetPassword() {
                     type={showNewPwd ? "text" : "password"}
                     value={newPassword}
                     onChange={(e) => setNewPassword(e.target.value)}
-                    placeholder="Minimum 6 caractères"
+                    placeholder={t("forgot_pwd.new_password_ph", "Minimum 6 caractères")}
                     required
                     minLength={6}
                     className="w-full pl-11 pr-11 py-3.5 rounded-2xl bg-[#F1F4F4] dark:bg-[#0A3D3B] text-[#0A3D3B] dark:text-white text-sm placeholder:text-[#6EADAB] border border-transparent focus:border-[#0E7673] focus:bg-white dark:focus:bg-[#0E4A47] outline-none transition"
@@ -159,7 +157,7 @@ export function ForgetPassword() {
 
               <div>
                 <label className="block text-[11px] font-bold text-[#5C807F] dark:text-[#9FC8C7] mb-1.5 ml-1">
-                  Confirmer le mot de passe
+                  {t("forgot_pwd.confirm_password_label", "Confirmer le mot de passe")}
                 </label>
                 <div className="relative">
                   <Lock
@@ -170,7 +168,7 @@ export function ForgetPassword() {
                     type={showConfirmPwd ? "text" : "password"}
                     value={confirmPassword}
                     onChange={(e) => setConfirmPassword(e.target.value)}
-                    placeholder="Répétez le mot de passe"
+                    placeholder={t("forgot_pwd.confirm_password_ph", "Répétez le mot de passe")}
                     required
                     minLength={6}
                     className="w-full pl-11 pr-11 py-3.5 rounded-2xl bg-[#F1F4F4] dark:bg-[#0A3D3B] text-[#0A3D3B] dark:text-white text-sm placeholder:text-[#6EADAB] border border-transparent focus:border-[#0E7673] focus:bg-white dark:focus:bg-[#0E4A47] outline-none transition"
@@ -190,24 +188,24 @@ export function ForgetPassword() {
                 disabled={loading || !newPassword || !confirmPassword}
                 className="w-full mt-4 bg-[#0E7673] hover:bg-[#0A5A58] text-white rounded-full py-3.5 font-bold text-sm transition disabled:opacity-50 shadow-sm active:scale-[0.98]"
               >
-                {loading ? "Mise à jour..." : "Réinitialiser le mot de passe"}
+                {loading ? t("forgot_pwd.updating", "Mise à jour...") : t("forgot_pwd.reset_btn", "Réinitialiser le mot de passe")}
               </button>
             </form>
           </div>
         ) : !isSent ? (
           /* Request Email Verification Screen (Figma Screenshot 1 frame 5 — email only) */
           <div className="flex flex-col flex-1">
-            <h1 className="text-[28px] font-bold text-[#0E7673] dark:text-[#E7F1F1] leading-tight mb-2">
-              {t("forget_your_password", "Mot de passe\noublié")}
+            <h1 className="text-[28px] font-bold text-[#0E7673] dark:text-[#E7F1F1] leading-tight mb-2 whitespace-pre-line">
+              {t("forgot_pwd.forgot_title", "Mot de passe\noublié")}
             </h1>
             <p className="text-xs text-[#5C807F] dark:text-[#9FC8C7] mb-8 leading-relaxed">
-              Saisissez votre adresse e-mail pour recevoir un lien sécurisé de réinitialisation.
+              {t("forgot_pwd.forgot_desc", "Saisissez votre adresse e-mail pour recevoir un lien sécurisé de réinitialisation.")}
             </p>
 
             <form onSubmit={handleReset} className="space-y-5">
               <div>
                 <label className="block text-[11px] font-bold text-[#5C807F] dark:text-[#9FC8C7] mb-1.5 ml-1">
-                  Adresse e-mail
+                  {t("forgot_pwd.email_label", "Adresse e-mail")}
                 </label>
                 <div className="relative">
                   <Mail
@@ -218,7 +216,7 @@ export function ForgetPassword() {
                     type="email"
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
-                    placeholder={t("enter_your_email", "nom@exemple.com")}
+                    placeholder={t("forgot_pwd.email_ph", "nom@exemple.com")}
                     required
                     className="w-full pl-11 pr-4 py-3.5 rounded-2xl bg-[#F1F4F4] dark:bg-[#0A3D3B] text-[#0A3D3B] dark:text-white text-sm placeholder:text-[#6EADAB] border border-transparent focus:border-[#0E7673] focus:bg-white dark:focus:bg-[#0E4A47] outline-none transition"
                   />
@@ -230,7 +228,7 @@ export function ForgetPassword() {
                 disabled={loading || !email}
                 className="w-full bg-[#0E7673] hover:bg-[#0A5A58] text-white rounded-full py-3.5 font-bold text-sm transition disabled:opacity-50 shadow-sm active:scale-[0.98]"
               >
-                {loading ? "Envoi en cours..." : "Envoyer le lien par e-mail"}
+                {loading ? t("forgot_pwd.sending", "Envoi en cours...") : t("forgot_pwd.send_link", "Envoyer le lien par e-mail")}
               </button>
             </form>
 
@@ -240,7 +238,7 @@ export function ForgetPassword() {
                 onClick={() => navigate("/")}
                 className="text-xs font-bold text-[#0E7673] dark:text-[#38B794] hover:underline"
               >
-                Retour à la connexion
+                {t("forgot_pwd.back_to_login", "Retour à la connexion")}
               </button>
             </div>
           </div>
@@ -254,12 +252,12 @@ export function ForgetPassword() {
             </div>
 
             <h1 className="text-xl font-bold text-[#0A3D3B] dark:text-white mb-2">
-              Vérifiez votre e-mail
+              {t("forgot_pwd.check_email_title", "Vérifiez votre e-mail")}
             </h1>
             <p className="text-xs text-[#5C807F] dark:text-[#9FC8C7] max-w-[280px] leading-relaxed mb-6">
-              Un lien de réinitialisation sécurisé a été envoyé à{" "}
-              <span className="font-bold text-[#0A3D3B] dark:text-white">{email}</span>.
-              Ouvrez votre boîte de réception (et vos spams) pour continuer.
+              {t("forgot_pwd.check_email_desc_1", "Un lien de réinitialisation sécurisé a été envoyé à")}{" "}
+              <span className="font-bold text-[#0A3D3B] dark:text-white">{email}</span>.{" "}
+              {t("forgot_pwd.check_email_desc_2", "Ouvrez votre boîte de réception (et vos spams) pour continuer.")}
             </p>
 
             {/* Countdown Timer matching Figma Email Verification screen */}
@@ -269,14 +267,14 @@ export function ForgetPassword() {
             </div>
 
             <div className="text-xs text-[#5C807F] dark:text-[#9FC8C7] mb-8">
-              <p className="mb-1">Vous n'avez rien reçu ?</p>
+              <p className="mb-1">{t("forgot_pwd.not_received", "Vous n'avez rien reçu ?")}</p>
               <button
                 type="button"
                 disabled={countdown > 0 || loading}
                 onClick={() => handleReset()}
                 className="font-bold text-[#0E7673] dark:text-[#38B794] disabled:opacity-40 hover:underline transition"
               >
-                {loading ? "Renvoi..." : "Renvoyer l'e-mail"}
+                {loading ? t("forgot_pwd.resending", "Renvoi...") : t("forgot_pwd.resend_email", "Renvoyer l'e-mail")}
               </button>
             </div>
 
@@ -286,7 +284,7 @@ export function ForgetPassword() {
                 onClick={() => navigate("/")}
                 className="w-full bg-[#0E7673] hover:bg-[#0A5A58] text-white rounded-full py-3.5 font-bold text-sm transition shadow-sm active:scale-[0.98]"
               >
-                {t("return_to_login", "Retour à la connexion")}
+                {t("forgot_pwd.back_to_login", "Retour à la connexion")}
               </button>
             </div>
           </div>

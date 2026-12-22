@@ -19,6 +19,7 @@ import {
   ScanLine,
 } from 'lucide-react';
 import { useAuth } from '../AuthProvider';
+import { useTranslation } from 'react-i18next';
 
 export interface AssistantAction {
   type: 'consult_pharmacist' | 'search_product' | 'contact_support' | 'open_orders' | 'open_scanner';
@@ -52,34 +53,27 @@ interface AiPharmacistModalProps {
   initialQuery?: string;
 }
 
-const QUICK_PROMPTS = [
-  { label: "Comment passer commande ?", query: "Comment passer et payer ma commande sur l'application ?" },
-  { label: "Ma livraison tarde", query: "Que faire si ma livraison tarde ou comment suivre ma livraison express ?" },
-  { label: "Trouver un pharmacien en ligne", query: "Comment consulter un pharmacien freelance disponible en ligne ?" },
-  { label: "Contacter le support client", query: "J'ai un problème avec l'application, comment contacter le support client ?" },
-];
-
 export function AiPharmacistModal({ isOpen, onClose, initialQuery }: AiPharmacistModalProps) {
   const navigate = useNavigate();
   const { user } = useAuth();
+  const { t, i18n } = useTranslation();
+
+  const quickPrompts = [
+    { label: t('ai_support.prompt_order_label', "Comment passer commande ?"), query: t('ai_support.prompt_order_query', "Comment passer et payer ma commande sur l'application ?") },
+    { label: t('ai_support.prompt_delivery_label', "Ma livraison tarde"), query: t('ai_support.prompt_delivery_query', "Que faire si ma livraison tarde ou comment suivre ma livraison express ?") },
+    { label: t('ai_support.prompt_pharmacist_label', "Trouver un pharmacien en ligne"), query: t('ai_support.prompt_pharmacist_query', "Comment consulter un pharmacien disponible en ligne ?") },
+    { label: t('ai_support.prompt_support_label', "Contacter le support client"), query: t('ai_support.prompt_support_query', "J'ai un problème avec l'application, comment contacter le support client ?") },
+  ];
 
   const buildWelcomeMessage = (): ChatMessage => ({
     id: 'welcome-' + Date.now(),
     role: 'model',
-    text: `Bonjour ! Je suis l'**assistant d'aide et de support client PharmAply**.
-
-Je suis là uniquement pour vous aider à utiliser l'application :
-• **Rechercher un médicament** par son nom et vous diriger vers sa fiche
-• **Commander, scanner une ordonnance & suivre une livraison** (express ou retard)
-• **Trouver un pharmacien freelance disponible en ligne**
-• **Contacter le support client** en cas de problème
-
-*Je ne donne jamais de conseils pharmaceutiques ni de recommandations de médicaments. Pour toute question médicale, je vous redirigerai vers un pharmacien disponible.*`,
+    text: t('ai_support.welcome'),
     timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
     actions: [
-      { type: 'search_product', label: 'Rechercher un médicament', query: '' },
-      { type: 'consult_pharmacist', label: 'Consulter un pharmacien en ligne' },
-      { type: 'contact_support', label: 'Contacter le support client' },
+      { type: 'search_product', label: t('ai_support.action_search', 'Rechercher un médicament'), query: '' },
+      { type: 'consult_pharmacist', label: t('ai_support.action_pharmacist', 'Consulter un pharmacien en ligne') },
+      { type: 'contact_support', label: t('ai_support.action_support', 'Contacter le support client') },
     ],
   });
 
@@ -170,19 +164,20 @@ Je suis là uniquement pour vous aider à utiliser l'application :
             content: m.text
           })),
           userLocation: userLocation || { latitude: 4.0511, longitude: 9.7679 },
+          language: i18n.language || 'fr',
         })
       });
 
       const data = await response.json();
 
       if (!response.ok || !data.success) {
-        throw new Error(data.error || "Erreur lors de la réponse de l'assistant.");
+        throw new Error(data.error || t('errors.generic', "Une erreur est survenue."));
       }
 
       const botMsg: ChatMessage = {
         id: 'resp-' + Date.now(),
         role: 'model',
-        text: data.text || "Je n'ai pas pu traiter votre demande. N'hésitez pas à reformuler ou à contacter le support client.",
+        text: data.text || t('errors.generic'),
         timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
         usedMaps: data.usedMaps,
         isQuotaFallback: data.isQuotaFallback,
@@ -198,13 +193,13 @@ Je suis là uniquement pour vous aider à utiliser l'application :
       const errorMsg: ChatMessage = {
         id: 'err-' + Date.now(),
         role: 'model',
-        text: `Le service d'aide est momentanément indisponible. Vous pouvez contacter directement le **support client** ou consulter un **pharmacien freelance disponible en ligne**.`,
+        text: t('ai_support.error_text'),
         timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
         isError: true,
         retryText: textToSend,
         actions: [
-          { type: 'contact_support', label: 'Contacter le support client' },
-          { type: 'consult_pharmacist', label: 'Consulter un pharmacien en ligne' },
+          { type: 'contact_support', label: t('ai_support.action_support', 'Contacter le support client') },
+          { type: 'consult_pharmacist', label: t('ai_support.action_pharmacist', 'Consulter un pharmacien en ligne') },
         ],
       };
       setMessages(prev => [...prev, errorMsg]);
@@ -247,11 +242,11 @@ Je suis là uniquement pour vous aider à utiliser l'application :
             </div>
             <div>
               <h2 id="ai-support-title" className="font-bold text-base sm:text-lg tracking-tight leading-tight">
-                Aide & Support PharmAply
+                {t('ai_support.title', 'Aide & Support PharmAply')}
               </h2>
               <p className="text-xs text-[#D7F1EA] flex items-center gap-1.5 mt-0.5">
                 <ShieldCheck className="w-3.5 h-3.5 text-[#38B794]" />
-                Guide d'utilisation & orientation • Zéro conseil médical
+                {t('ai_support.subtitle', "Guide d'utilisation & orientation • Zéro conseil médical")}
               </p>
             </div>
           </div>
@@ -259,7 +254,7 @@ Je suis là uniquement pour vous aider à utiliser l'application :
           <div className="flex items-center gap-1.5">
             <button
               onClick={handleClearHistory}
-              title="Nouvelle conversation"
+              title={t('ai_support.new_chat', 'Nouvelle conversation')}
               className="p-2 rounded-full text-white/80 hover:text-white hover:bg-white/15 transition"
             >
               <RotateCcw className="w-4 h-4" />
@@ -267,7 +262,7 @@ Je suis là uniquement pour vous aider à utiliser l'application :
             <button
               onClick={onClose}
               className="p-2 rounded-full text-white/80 hover:text-white hover:bg-white/15 transition"
-              aria-label="Fermer la fenêtre"
+              aria-label={t('ai_support.close', 'Fermer la fenêtre')}
             >
               <X className="w-5 h-5" />
             </button>
@@ -279,15 +274,15 @@ Je suis là uniquement pour vous aider à utiliser l'application :
           <div className="flex items-center gap-1.5 min-w-0">
             <AlertTriangle className="w-3.5 h-3.5 text-[#0E7673] dark:text-[#38B794] shrink-0" />
             <span className="truncate">
-              Besoin d'un conseil médical ? Consultez un pharmacien en ligne.
+              {t('ai_support.banner_text', "Besoin d'un conseil médical ? Consultez un pharmacien en ligne.")}
             </span>
           </div>
           <button
             type="button"
-            onClick={() => handleActionClick({ type: 'consult_pharmacist', label: 'Pharmaciens' })}
+            onClick={() => handleActionClick({ type: 'consult_pharmacist', label: t('consult.title', 'Pharmaciens') })}
             className="text-[11px] font-bold text-[#0E7673] dark:text-[#38B794] whitespace-nowrap hover:underline shrink-0"
           >
-            Voir
+            {t('ai_support.banner_btn', 'Voir')}
           </button>
         </div>
 
@@ -302,11 +297,11 @@ Je suis là uniquement pour vous aider à utiliser l'application :
                 {msg.role === 'model' ? (
                   <span className="font-bold text-xs text-[#0E7673] dark:text-[#38B794] flex items-center gap-1">
                     <HelpCircle className="w-3 h-3 text-[#38B794]" />
-                    Support PharmAply
+                    {t('ai_support.sender_bot', 'Support PharmAply')}
                   </span>
                 ) : (
                   <span className="font-bold text-xs text-[#0A3D3B] dark:text-[#CFE4E3]">
-                    Vous
+                    {t('ai_support.sender_user', 'Vous')}
                   </span>
                 )}
                 <span className="text-[10px] text-[#6EADAB]">
@@ -358,7 +353,7 @@ Je suis là uniquement pour vous aider à utiliser l'application :
                       className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-[#0E7673] hover:bg-[#0A5A58] text-white text-xs font-bold shadow-sm transition active:scale-95 disabled:opacity-50"
                     >
                       <RefreshCw className="w-3.5 h-3.5" />
-                      Réessayer
+                      {t('common.retry', 'Réessayer')}
                     </button>
                   </div>
                 )}
@@ -367,7 +362,7 @@ Je suis là uniquement pour vous aider à utiliser l'application :
                   <div className="mt-4 pt-3 border-t border-[#CFE4E3] dark:border-[#145250] space-y-2">
                     <div className="flex items-center gap-1.5 text-xs font-bold text-[#0E7673] dark:text-[#38B794]">
                       <Navigation className="w-3.5 h-3.5" />
-                      Lieux trouvés ({msg.mapsPlaces.length})
+                      {t('ai_support.places_found', { count: msg.mapsPlaces.length, defaultValue: `Lieux trouvés (${msg.mapsPlaces.length})` })}
                     </div>
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 mt-2">
                       {msg.mapsPlaces.map((place, idx) => (
@@ -376,7 +371,7 @@ Je suis là uniquement pour vous aider à utiliser l'application :
                           className="bg-[#F5FAFA] dark:bg-[#062625] border border-[#CFE4E3] dark:border-[#145250] rounded-2xl p-3 flex flex-col justify-between"
                         >
                           <div className="font-bold text-xs text-[#0A3D3B] dark:text-white truncate">
-                            {place.title || "Pharmacie"}
+                            {place.title || t('auth.pharmacy', 'Pharmacie')}
                           </div>
                           {place.uri && (
                             <a
@@ -385,7 +380,7 @@ Je suis là uniquement pour vous aider à utiliser l'application :
                               rel="noopener noreferrer"
                               className="mt-2 inline-flex items-center gap-1 text-[11px] font-bold text-[#0E7673] dark:text-[#38B794] hover:underline"
                             >
-                              <span>Voir sur Google Maps</span>
+                              <span>{t('ai_support.open_maps', 'Voir sur Google Maps')}</span>
                               <ExternalLink className="w-3 h-3" />
                             </a>
                           )}
@@ -407,7 +402,7 @@ Je suis là uniquement pour vous aider à utiliser l'application :
                   <span className="w-2 h-2 rounded-full bg-[#6EADAB] animate-bounce" />
                 </div>
                 <span className="text-xs text-[#0A3D3B] dark:text-[#CFE4E3]">
-                  Recherche de la réponse...
+                  {t('ai_support.loading', 'Recherche de la réponse...')}
                 </span>
               </div>
             </div>
@@ -418,7 +413,7 @@ Je suis là uniquement pour vous aider à utiliser l'application :
 
         {/* Quick Prompts Bar */}
         <div className="px-3 py-2 bg-white dark:bg-[#0A3D3B] border-t border-[#CFE4E3] dark:border-[#145250] overflow-x-auto no-scrollbar flex items-center gap-1.5 shrink-0">
-          {QUICK_PROMPTS.map((qp, idx) => (
+          {quickPrompts.map((qp, idx) => (
             <button
               key={idx}
               onClick={() => sendMessage(qp.query)}
@@ -447,7 +442,7 @@ Je suis là uniquement pour vous aider à utiliser l'application :
                 value={input}
                 onChange={(e) => setInput(e.target.value)}
                 onKeyDown={handleKeyDown}
-                placeholder="Besoin d'aide sur l'application, une commande ou une livraison ?"
+                placeholder={t('ai_support.placeholder', "Besoin d'aide sur l'application, une commande ou une livraison ?")}
                 disabled={isLoading}
                 className="w-full pl-4 pr-10 py-3 rounded-full bg-[#F5FAFA] dark:bg-[#062625] border border-[#CFE4E3] dark:border-[#145250] text-sm text-[#0A3D3B] dark:text-white placeholder:text-[#6EADAB] focus:outline-none focus:ring-2 focus:ring-[#0E7673] transition"
               />
@@ -458,13 +453,13 @@ Je suis là uniquement pour vous aider à utiliser l'application :
               type="submit"
               disabled={!input.trim() || isLoading}
               className="w-12 h-12 rounded-full bg-[#0E7673] hover:bg-[#0A5A58] text-white flex items-center justify-center disabled:opacity-40 disabled:cursor-not-allowed shadow-sm transition shrink-0 active:scale-95"
-              aria-label="Envoyer le message"
+              aria-label={t('common.send', 'Envoyer')}
             >
               <Send className="w-5 h-5" />
             </button>
           </form>
           <p className="text-[10px] text-[#6EADAB] text-center mt-2">
-            Cet assistant aide uniquement à utiliser l'application et ne donne aucun conseil pharmaceutique.
+            {t('ai_support.disclaimer', "Cet assistant aide uniquement à utiliser l'application et ne donne aucun conseil pharmaceutique.")}
           </p>
         </div>
       </div>

@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from "react";
 import { useSearchParams, useNavigate } from "react-router-dom";
+import { useTranslation } from "react-i18next";
 import {
   ArrowLeft,
   Check,
@@ -24,6 +25,7 @@ import toast from "react-hot-toast";
 export function FapshiSandboxCheckout() {
   const [searchParams] = useSearchParams();
   const navigate = useNavigate();
+  const { t, i18n } = useTranslation();
 
   const amount = Number(searchParams.get("amount") || 2500);
   const externalId = searchParams.get("externalId") || "order_" + Date.now();
@@ -89,7 +91,9 @@ export function FapshiSandboxCheckout() {
           const historyItem = {
             status: "paid",
             timestamp: new Date().toISOString(),
-            note: `Paiement Fapshi Sandbox (${paymentType === "momo" ? "MTN MoMo" : "Orange Money"})`,
+            note: t("sandbox_pay.note", {
+              operator: paymentType === "momo" ? "MTN MoMo" : "Orange Money",
+            }),
           };
           const existingHistory = currentData.statusHistory || [];
 
@@ -113,8 +117,11 @@ export function FapshiSandboxCheckout() {
             await addDoc(collection(db, "notifications"), {
               userId: targetPharmacyId,
               type: "order_status",
-              title: "Paiement reçu via Fapshi",
-              message: `Le paiement de ${formatCurrency(amount)} pour la commande #${externalId.slice(0, 6).toUpperCase()} a été validé. Veuillez préparer le colis.`,
+              title: t("sandbox_pay.notif_pharm_title"),
+              message: t("sandbox_pay.notif_pharm_msg", {
+                amount: formatCurrency(amount),
+                code: externalId.slice(0, 6).toUpperCase(),
+              }),
               isRead: false,
               relatedId: externalId,
               createdAt: serverTimestamp(),
@@ -125,8 +132,11 @@ export function FapshiSandboxCheckout() {
             await addDoc(collection(db, "notifications"), {
               userId: patientId,
               type: "payment_confirmed",
-              title: "Paiement validé avec succès",
-              message: `Votre règlement de ${formatCurrency(amount)} pour la commande #${externalId.slice(0, 6).toUpperCase()} a été reçu. La pharmacie prépare vos médicaments.`,
+              title: t("sandbox_pay.notif_pat_title"),
+              message: t("sandbox_pay.notif_pat_msg", {
+                amount: formatCurrency(amount),
+                code: externalId.slice(0, 6).toUpperCase(),
+              }),
               isRead: false,
               relatedId: externalId,
               createdAt: serverTimestamp(),
@@ -153,16 +163,21 @@ export function FapshiSandboxCheckout() {
       }
 
       setSuccess(true);
-      toast.success("Paiement validé avec succès !");
+      toast.success(t("sandbox_pay.toast_ok"));
     } catch (err: any) {
       console.error("Payment execution error:", err);
-      setErrorMsg("Erreur lors de l'exécution du paiement. Veuillez réessayer.");
+      setErrorMsg(t("sandbox_pay.toast_err"));
     } finally {
       setLoading(false);
     }
   };
 
-  const todayFormatted = new Date().toLocaleDateString("fr-FR", {
+  const localeTag = i18n.language?.startsWith("ar")
+    ? "ar-MA"
+    : i18n.language?.startsWith("en")
+      ? "en-US"
+      : "fr-FR";
+  const todayFormatted = new Date().toLocaleDateString(localeTag, {
     day: "2-digit",
     month: "2-digit",
     year: "numeric",
@@ -173,7 +188,7 @@ export function FapshiSandboxCheckout() {
     return (
       <div className="min-h-screen bg-white dark:bg-[#062625] text-[#0A3D3B] dark:text-white flex flex-col px-6 pt-12 pb-10">
         <h1 className="text-center text-base font-bold text-[#0A3D3B] dark:text-white mb-10">
-          Statut du paiement
+          {t("sandbox_pay.status_title")}
         </h1>
 
         <div className="flex-1 flex flex-col items-center max-w-sm w-full mx-auto">
@@ -187,55 +202,55 @@ export function FapshiSandboxCheckout() {
           </div>
 
           <h2 className="text-xl font-bold text-[#0A3D3B] dark:text-white text-center mb-1">
-            Paiement confirmé
+            {t("sandbox_pay.confirmed_title")}
           </h2>
           <p className="text-xs text-[#5C807F] dark:text-[#9FC8C7] text-center mb-8">
-            Votre commande est transmise à l'officine.
+            {t("sandbox_pay.confirmed_desc")}
           </p>
 
           {/* Soft Mint Receipt Card with Dashed Divider */}
           <div className="w-full bg-[#E7F1F1] dark:bg-[#0A3D3B] rounded-2xl p-5 space-y-3 text-sm">
             <div className="flex items-center justify-between">
-              <span className="text-[#5C807F] dark:text-[#9FC8C7]">Référence</span>
+              <span className="text-[#5C807F] dark:text-[#9FC8C7]">{t("sandbox_pay.ref")}</span>
               <span className="font-bold text-[#0A3D3B] dark:text-white tabular-nums">
                 #{externalId.slice(0, 8).toUpperCase()}
               </span>
             </div>
             {orderDetails?.pharmacyName && (
               <div className="flex items-center justify-between gap-4">
-                <span className="text-[#5C807F] dark:text-[#9FC8C7]">Officine</span>
+                <span className="text-[#5C807F] dark:text-[#9FC8C7]">{t("sandbox_pay.pharmacy")}</span>
                 <span className="font-bold text-[#0A3D3B] dark:text-white text-right truncate">
                   {orderDetails.pharmacyName}
                 </span>
               </div>
             )}
             <div className="flex items-center justify-between">
-              <span className="text-[#5C807F] dark:text-[#9FC8C7]">Date</span>
+              <span className="text-[#5C807F] dark:text-[#9FC8C7]">{t("sandbox_pay.date")}</span>
               <span className="font-bold text-[#0A3D3B] dark:text-white tabular-nums">
                 {todayFormatted}
               </span>
             </div>
             <div className="flex items-center justify-between">
-              <span className="text-[#5C807F] dark:text-[#9FC8C7]">Mode</span>
+              <span className="text-[#5C807F] dark:text-[#9FC8C7]">{t("sandbox_pay.mode")}</span>
               <span className="font-bold text-[#0A3D3B] dark:text-white">
                 {paymentType === "momo" ? "MTN MoMo" : "Orange Money"}
               </span>
             </div>
             <div className="flex items-center justify-between">
-              <span className="text-[#5C807F] dark:text-[#9FC8C7]">Montant</span>
+              <span className="text-[#5C807F] dark:text-[#9FC8C7]">{t("sandbox_pay.amount")}</span>
               <span className="font-bold text-[#0A3D3B] dark:text-white tabular-nums">
                 {formatCurrency(amount)}
               </span>
             </div>
             <div className="flex items-center justify-between">
-              <span className="text-[#5C807F] dark:text-[#9FC8C7]">Frais</span>
+              <span className="text-[#5C807F] dark:text-[#9FC8C7]">{t("sandbox_pay.fees")}</span>
               <span className="font-bold text-[#0A3D3B] dark:text-white tabular-nums">
                 0 XAF
               </span>
             </div>
 
             <div className="border-t-2 border-dashed border-[#9FC8C7] dark:border-[#145250] pt-3 mt-1 flex items-center justify-between">
-              <span className="font-bold text-[#0A3D3B] dark:text-white text-base">Total</span>
+              <span className="font-bold text-[#0A3D3B] dark:text-white text-base">{t("sandbox_pay.total")}</span>
               <span className="font-extrabold text-[#0E7673] dark:text-[#38B794] text-lg tabular-nums">
                 {formatCurrency(amount)}
               </span>
@@ -251,14 +266,14 @@ export function FapshiSandboxCheckout() {
               }}
               className="w-full py-3.5 bg-[#0E7673] hover:bg-[#0A5A58] text-white rounded-full font-bold text-sm transition shadow-sm active:scale-[0.98]"
             >
-              Suivre ma commande
+              {t("sandbox_pay.track_order")}
             </button>
             <button
               type="button"
               onClick={() => navigate("/patient")}
               className="w-full py-3 bg-transparent border border-[#CFE4E3] dark:border-[#145250] text-[#0E7673] dark:text-[#E7F1F1] rounded-full font-bold text-sm hover:bg-[#F5FAFA] dark:hover:bg-[#0A3D3B] transition"
             >
-              Retour à l'accueil
+              {t("sandbox_pay.back_home")}
             </button>
           </div>
         </div>
@@ -273,12 +288,12 @@ export function FapshiSandboxCheckout() {
         <button
           type="button"
           onClick={() => navigate(-1)}
-          aria-label="Retour"
+          aria-label={t("sandbox_pay.back_aria")}
           className="w-9 h-9 rounded-full bg-[#E7F1F1] dark:bg-[#0A3D3B] text-[#0A3D3B] dark:text-white flex items-center justify-center hover:bg-[#D7F1EA] transition"
         >
           <ArrowLeft size={18} />
         </button>
-        <h1 className="text-base font-bold text-[#0A3D3B] dark:text-white">Paiement</h1>
+        <h1 className="text-base font-bold text-[#0A3D3B] dark:text-white">{t("sandbox_pay.title")}</h1>
         <div className="w-9" />
       </div>
 
@@ -287,7 +302,7 @@ export function FapshiSandboxCheckout() {
         <div className="bg-white dark:bg-[#0A3D3B] border border-[#CFE4E3] dark:border-[#145250] rounded-2xl p-4 flex items-center justify-between">
           <div>
             <span className="text-xs text-[#5C807F] dark:text-[#9FC8C7] block">
-              Commande #{externalId.slice(0, 8).toUpperCase()}
+              {t("sandbox_pay.order_num", { code: externalId.slice(0, 8).toUpperCase() })}
             </span>
             {orderDetails?.pharmacyName && (
               <span className="text-xs text-[#0E7673] dark:text-[#38B794] font-bold">
@@ -311,7 +326,7 @@ export function FapshiSandboxCheckout() {
           {/* Figma Frame 6 payment radio rows */}
           <div className="space-y-2.5">
             <p className="text-xs font-bold text-[#0A3D3B] dark:text-[#9FC8C7]">
-              Modes de paiement
+              {t("sandbox_pay.methods_label")}
             </p>
 
             <button
@@ -331,7 +346,7 @@ export function FapshiSandboxCheckout() {
                   MTN Mobile Money
                 </p>
                 <p className="text-[11px] text-[#5C807F] dark:text-[#9FC8C7]">
-                  Validation instantanée
+                  {t("sandbox_pay.instant_val")}
                 </p>
               </div>
               <span
@@ -364,7 +379,7 @@ export function FapshiSandboxCheckout() {
                   Orange Money
                 </p>
                 <p className="text-[11px] text-[#5C807F] dark:text-[#9FC8C7]">
-                  Validation instantanée
+                  {t("sandbox_pay.instant_val")}
                 </p>
               </div>
               <span
@@ -383,13 +398,13 @@ export function FapshiSandboxCheckout() {
 
           <div>
             <label className="text-xs font-bold text-[#0A3D3B] dark:text-[#9FC8C7] block mb-1.5">
-              Numéro de débit Mobile Money
+              {t("sandbox_pay.phone_label")}
             </label>
             <input
               type="tel"
               value={phone}
               onChange={(e) => setPhone(e.target.value)}
-              placeholder="Ex: 670 00 00 00"
+              placeholder={t("sandbox_pay.phone_placeholder")}
               className="w-full bg-white dark:bg-[#0A3D3B] border border-[#CFE4E3] dark:border-[#145250] rounded-2xl px-4 py-3.5 text-sm text-[#0A3D3B] dark:text-white tabular-nums placeholder-[#5C807F]/60 focus:outline-none focus:border-[#0E7673] dark:focus:border-[#38B794] transition"
               required
             />
@@ -404,16 +419,16 @@ export function FapshiSandboxCheckout() {
               {loading ? (
                 <>
                   <Loader2 size={18} className="animate-spin" />
-                  <span>Validation en cours...</span>
+                  <span>{t("sandbox_pay.processing")}</span>
                 </>
               ) : (
-                <span className="tabular-nums">Payer · {formatCurrency(amount)}</span>
+                <span className="tabular-nums">{t("sandbox_pay.pay_btn", { amount: formatCurrency(amount) })}</span>
               )}
             </button>
 
             <p className="text-[11px] text-[#5C807F] dark:text-[#9FC8C7] flex items-center justify-center gap-1.5">
               <Lock size={12} className="text-[#0E7673] dark:text-[#38B794]" />
-              Paiement chiffré et sécurisé
+              {t("sandbox_pay.secure_note")}
               <ShieldCheck size={12} className="text-[#0E7673] dark:text-[#38B794]" />
             </p>
           </div>

@@ -39,9 +39,56 @@ export const auth: any = {
 
 export const getAuth = () => auth;
 
+const PUBLIC_CACHE_TABLES = new Set([
+  'products',
+  'produits_patients',
+  'ux_categories',
+  'categories',
+  'flash_sales',
+  'pharmacies',
+  'settings',
+  'reviews',
+]);
+
+let activeCacheUid: string | null = null;
+
+export const setActiveCacheUid = (uid: string | null) => {
+  activeCacheUid = uid;
+};
+
+export const clearUserLocalCaches = (specificUid?: string | null) => {
+  try {
+    const keysToRemove: string[] = [];
+    for (let i = 0; i < localStorage.length; i++) {
+      const k = localStorage.key(i);
+      if (!k) continue;
+      if (k === 'local_calendar_events') {
+        keysToRemove.push(k);
+        continue;
+      }
+      if (specificUid) {
+        if (k.startsWith(`db_cache_u_${specificUid}_`) || k === `local_calendar_events_${specificUid}`) {
+          keysToRemove.push(k);
+        }
+      } else {
+        // Clear all legacy unscoped caches and all user-scoped private caches
+        if (k.startsWith('db_cache_')) {
+          const isPublic = Array.from(PUBLIC_CACHE_TABLES).some((t) => k === `db_cache_pub_${t}`);
+          if (!isPublic) keysToRemove.push(k);
+        }
+      }
+    }
+    keysToRemove.forEach((k) => localStorage.removeItem(k));
+  } catch (e) {}
+};
+
 export const onAuthStateChanged = (authObj: any, cb: (user: any) => void) => {
   const { data: { subscription } } = supabase.auth.onAuthStateChange((event, session) => {
     if (session?.user) {
+      if (activeCacheUid && activeCacheUid !== session.user.id) {
+        clearUserLocalCaches(activeCacheUid);
+      }
+      activeCacheUid = session.user.id;
       auth.currentUser = {
         uid: session.user.id,
         email: session.user.email,
@@ -51,6 +98,10 @@ export const onAuthStateChanged = (authObj: any, cb: (user: any) => void) => {
       };
       cb(auth.currentUser);
     } else {
+      if (activeCacheUid) {
+        clearUserLocalCaches(activeCacheUid);
+      }
+      activeCacheUid = null;
       auth.currentUser = null;
       cb(null);
     }
@@ -65,8 +116,11 @@ export const onAuthStateChanged = (authObj: any, cb: (user: any) => void) => {
        }
     }
     if (data?.session?.user && !error) {
+       if (activeCacheUid && activeCacheUid !== data.session.user.id) {
+         clearUserLocalCaches(activeCacheUid);
+       }
+       activeCacheUid = data.session.user.id;
        auth.currentUser = {
-
         uid: data.session.user.id,
         email: data.session.user.email,
         emailVerified: data.session.user.email_confirmed_at != null,
@@ -75,11 +129,13 @@ export const onAuthStateChanged = (authObj: any, cb: (user: any) => void) => {
       };
       cb(auth.currentUser);
     } else {
+      activeCacheUid = null;
       auth.currentUser = null;
       cb(null);
     }
   }).catch((err) => {
     console.warn("Failed to get auth session (possibly missing config or network issue):", err);
+    activeCacheUid = null;
     auth.currentUser = null;
     cb(null);
   });
@@ -88,27 +144,72 @@ export const onAuthStateChanged = (authObj: any, cb: (user: any) => void) => {
 };
 
 export const signInWithEmailAndPassword = async (authObj: any, email: string, pass: string) => {
-  const { data, error } = await supabase.auth.signInWithPassword({ email, password: pass });
+  const normalizedEmail = (email || '').trim().toLowerCase();
+  const { data, error } = await supabase.auth.signInWithPassword({ email: normalizedEmail, password: pass });
   if (error) {
     const err: any = new Error(error.message);
     if (error.message.includes('Invalid login credentials')) err.code = 'auth/invalid-credential';
     if (error.message.includes('Email not confirmed')) err.code = 'auth/unverified-email';
     throw err;
   }
+  if (activeCacheUid && activeCacheUid !== data.user.id) {
+    clearUserLocalCaches(activeCacheUid);
+  }
+  // Remove any legacy unscoped caches on login to prevent cross-account leakage
+  clearUserLocalCaches();
+  activeCacheUid = data.user.id;
+  auth.currentUser = {
+    uid: data.user.id,
+    email: data.user.email,
+    emailVerified: data.user.email_confirmed_at != null,
+    displayName: data.user.user_metadata?.displayName,
+    photoURL: data.user.user_metadata?.photoURL,
+  };
   return { user: { uid: data.user.id, email: data.user.email } };
 };
 
 export const createUserWithEmailAndPassword = async (authObj: any, email: string, pass: string) => {
-  const { data, error } = await supabase.auth.signUp({ email, password: pass });
+  const normalizedEmail = (email || '').trim().toLowerCase();
+  const { data, error } = await supabase.auth.signUp({ email: normalizedEmail, password: pass });
   if (error) {
     const err: any = new Error(error.message);
-    if (error.message.includes('already registered')) err.code = 'auth/email-already-in-use';
+    const lowerMsg = (error.message || '').toLowerCase();
+    if (lowerMsg.includes('already registered') || lowerMsg.includes('already exists') || lowerMsg.includes('user already')) {
+      err.code = 'auth/email-already-in-use';
+    }
     throw err;
   }
-  return { user: { uid: data.user?.id, email: data.user?.email } };
+  // Supabase anti-enumeration returns empty identities[] when email already exists
+  if (data?.user && Array.isArray(data.user.identities) && data.user.identities.length === 0) {
+    const dupErr: any = new Error('This email address is already registered.');
+    dupErr.code = 'auth/email-already-in-use';
+    throw dupErr;
+  }
+  if (!data?.user?.id) {
+    const err: any = new Error('Could not create account.');
+    err.code = 'auth/operation-not-allowed';
+    throw err;
+  }
+  // Isolate the new session from any prior user cache on this device
+  clearUserLocalCaches();
+  activeCacheUid = data.user.id;
+  auth.currentUser = {
+    uid: data.user.id,
+    email: data.user.email,
+    emailVerified: data.user.email_confirmed_at != null,
+    displayName: data.user.user_metadata?.displayName,
+    photoURL: data.user.user_metadata?.photoURL,
+  };
+  return { user: { uid: data.user.id, email: data.user.email } };
 };
 
 export const signOut = async (authObj: any) => {
+  clearUserLocalCaches();
+  try {
+    localStorage.removeItem('impersonation_state');
+  } catch (e) {}
+  activeCacheUid = null;
+  auth.currentUser = null;
   const { error } = await supabase.auth.signOut();
   if (error) throw new Error(error.message);
 };
@@ -525,10 +626,21 @@ const parseRecordData = (table: string, row: any) => {
   return parsed;
 };
 
-// --- LOCAL CACHE & SYNC ENGINE FOR BULLETPROOF PERSISTENCE --- //
+// --- LOCAL CACHE & SYNC ENGINE (USER-SCOPED FOR STRICT ISOLATION) --- //
+const getCacheKey = (table: string): string | null => {
+  if (PUBLIC_CACHE_TABLES.has(table)) {
+    return `db_cache_pub_${table}`;
+  }
+  const uid = activeCacheUid || auth.currentUser?.uid;
+  if (!uid) return null;
+  return `db_cache_u_${uid}_${table}`;
+};
+
 const getLocalStore = (table: string): Record<string, any> => {
   try {
-    const raw = localStorage.getItem(`db_cache_${table}`);
+    const key = getCacheKey(table);
+    if (!key) return {};
+    const raw = localStorage.getItem(key);
     return raw ? JSON.parse(raw) : {};
   } catch (e) {
     return {};
@@ -537,17 +649,21 @@ const getLocalStore = (table: string): Record<string, any> => {
 
 const setLocalStoreItem = (table: string, id: string, docData: any) => {
   try {
+    const key = getCacheKey(table);
+    if (!key) return;
     const store = getLocalStore(table);
     store[id] = docData;
-    localStorage.setItem(`db_cache_${table}`, JSON.stringify(store));
+    localStorage.setItem(key, JSON.stringify(store));
   } catch (e) {}
 };
 
 const deleteLocalStoreItem = (table: string, id: string) => {
   try {
+    const key = getCacheKey(table);
+    if (!key) return;
     const store = getLocalStore(table);
     delete store[id];
-    localStorage.setItem(`db_cache_${table}`, JSON.stringify(store));
+    localStorage.setItem(key, JSON.stringify(store));
   } catch (e) {}
 };
 

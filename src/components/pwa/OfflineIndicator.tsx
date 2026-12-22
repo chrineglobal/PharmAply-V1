@@ -1,8 +1,10 @@
 import React from 'react';
 import { WifiOff } from 'lucide-react';
 import { useOnlineStatus } from '../../hooks/useOnlineStatus';
+import { useTranslation } from 'react-i18next';
 
 export const OfflineIndicator: React.FC = () => {
+  const { t } = useTranslation();
   const isOnline = useOnlineStatus();
 
   if (isOnline) return null;
@@ -13,7 +15,7 @@ export const OfflineIndicator: React.FC = () => {
         <span className="flex h-2.5 w-2.5 rounded-full bg-white animate-pulse shrink-0" />
         <WifiOff size={16} className="shrink-0" />
         <p className="text-xs font-medium truncate">
-          Mode Hors-Ligne — Consultation de vos ordonnances et rappels en cache
+          {t('pwa.offline_banner', 'Mode Hors-Ligne — Consultation de vos ordonnances et rappels en cache')}
         </p>
       </div>
     </div>

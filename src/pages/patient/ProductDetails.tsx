@@ -180,7 +180,7 @@ export function PatientProductDetails() {
           className="w-10 h-10 border-4 border-t-transparent rounded-full animate-spin mb-4" 
           style={{ borderColor: primaryColor, borderTopColor: 'transparent' }}
         />
-        <p className="text-sm font-medium text-[#5C807F] dark:text-[#9FC8C7]">Chargement de la fiche produit...</p>
+        <p className="text-sm font-medium text-[#5C807F] dark:text-[#9FC8C7]">{t('product_page.loading', 'Chargement de la fiche produit...')}</p>
       </div>
     );
   }
@@ -189,14 +189,14 @@ export function PatientProductDetails() {
     return (
       <div className="flex-1 bg-[#F5FAFA] dark:bg-[#062625] flex flex-col items-center justify-center p-8 text-center">
         <AlertCircle size={48} className="text-amber-500 mb-3" />
-        <h2 className="text-lg font-bold text-[#0A3D3B] dark:text-white mb-1">Médicament introuvable</h2>
-        <p className="text-sm text-[#5C807F] dark:text-[#9FC8C7] mb-6">Ce produit n'est plus disponible ou a été déplacé dans le catalogue.</p>
+        <h2 className="text-lg font-bold text-[#0A3D3B] dark:text-white mb-1">{t('product_page.not_found_title', 'Médicament introuvable')}</h2>
+        <p className="text-sm text-[#5C807F] dark:text-[#9FC8C7] mb-6">{t('product_page.not_found_desc', "Ce produit n'est plus disponible ou a été déplacé dans le catalogue.")}</p>
         <button
           onClick={() => navigate('/patient/search')}
           className="text-white px-6 py-3 rounded-full font-bold text-sm shadow-sm transition hover:opacity-90 active:scale-95"
           style={{ backgroundColor: primaryColor }}
         >
-          Parcourir les médicaments
+          {t('product_page.browse_meds', 'Parcourir les médicaments')}
         </button>
       </div>
     );
@@ -204,20 +204,20 @@ export function PatientProductDetails() {
 
   const isPrescription = product.is_prescription_required || product.ordonnance_requise;
   const rawDci = product.dci || product.description || product.name;
-  const rawCategory = product.category || "Médicament";
-  const rawBrand = product.brand || product.marque || "Laboratoire Pharmaceutique Homologué";
+  const rawCategory = product.category || t('product_page.default_category', "Médicament");
+  const rawBrand = product.brand || product.marque || t('product_page.approved_lab', "Laboratoire Agréé");
 
   const medicalDetails = product.description && product.description !== product.name && product.description.length > 20
     ? product.description
-    : `${product.name} (${rawDci}) est un médicament indiqué dans la prise en charge thérapeutique relevant de la classe "${rawCategory}". Délivré sous contrôle pharmaceutique conformément aux directives sanitaires en vigueur.`;
+    : `${product.name} (${rawDci}) — ${rawCategory}.`;
 
   const medicalEffects = product.effects && product.effects.trim() !== ''
     ? product.effects
-    : `Principe actif : ${rawDci}. Action ciblée pour le soulagement des symptômes et la régulation thérapeutique. Tolérance clinique éprouvée. Ne pas combiner avec d'autres molécules sans avis de votre médecin ou pharmacien.`;
+    : `${t('product_page.dci', 'DCI')}: ${rawDci}.`;
 
   const medicalDirections = product.directions && product.directions.trim() !== ''
     ? product.directions
-    : `Posologie habituelle : Se conformer scrupuleusement à la prescription médicale ou à la notice officielle. Prendre avec un verre d'eau. Respecter les intervalles recommandés entre les prises. Tenir hors de portée des enfants.`;
+    : t('product_page.directions_subtitle', 'Consultez la notice du laboratoire pharmaceutique.');
 
   return (
     <div className="flex-1 bg-white dark:bg-[#062625] flex flex-col h-full overflow-hidden">
@@ -226,16 +226,16 @@ export function PatientProductDetails() {
         <button
           type="button"
           onClick={() => navigate(-1)}
-          aria-label="Retour"
+          aria-label={t('product_page.back', 'Retour')}
           className="w-9 h-9 flex items-center justify-center bg-[#E7F1F1] dark:bg-[#0A3D3B] rounded-full transition hover:bg-[#D7F1EA]"
         >
           <ArrowLeft size={18} className="text-[#0A3D3B] dark:text-white" />
         </button>
-        <h1 className="font-bold text-[#0A3D3B] dark:text-white text-base">Détail du produit</h1>
+        <h1 className="font-bold text-[#0A3D3B] dark:text-white text-base">{t('product_page.title', 'Détail du produit')}</h1>
         <button
           type="button"
           onClick={toggleWishlist}
-          aria-label="Favori"
+          aria-label={t('product_page.favorite', 'Favori')}
           className="w-9 h-9 flex items-center justify-center bg-[#E7F1F1] dark:bg-[#0A3D3B] rounded-full transition-transform active:scale-95"
         >
           <Heart size={18} className={isWishlist ? "fill-red-500 text-red-500" : "text-[#5C807F] dark:text-[#9FC8C7]"} />
@@ -265,7 +265,7 @@ export function PatientProductDetails() {
             <div>
                <h2 className="text-xl font-bold text-[#0A3D3B] dark:text-white leading-tight">{product.name}</h2>
                <p className="text-xs text-[#5C807F] dark:text-[#9FC8C7] mt-0.5">
-                  {product.dosage ? `${product.dosage} · ` : ''}{product.form || 'Boîte'} · {rawBrand}
+                  {product.dosage ? `${product.dosage} · ` : ''}{product.form || t('product_page.box', 'Boîte')} · {rawBrand}
                </p>
 
                <div className="flex items-center justify-between mt-3">
@@ -277,7 +277,7 @@ export function PatientProductDetails() {
                        ? "bg-amber-100 text-amber-800 dark:bg-amber-950/50 dark:text-amber-300" 
                        : "bg-[#D7F1EA] text-[#0E7673] dark:bg-[#0E4A47] dark:text-[#38B794]"
                   }`}>
-                     {isPrescription ? "Sur ordonnance" : "Sans ordonnance"}
+                     {isPrescription ? t('product_page.rx_required', "Sur ordonnance") : t('product_page.otc', "Sans ordonnance")}
                   </span>
                </div>
             </div>
@@ -286,16 +286,16 @@ export function PatientProductDetails() {
             <div className="bg-[#E7F1F1] dark:bg-[#0A3D3B] rounded-xl px-3.5 py-2.5 flex items-center justify-between text-xs">
                <span className="flex items-center gap-1.5 font-semibold text-[#0A3D3B] dark:text-white">
                   <CheckCircle2 size={15} className="text-[#0E7673] dark:text-[#38B794]" />
-                  Disponible en officine
+                  {t('product_page.available_in_pharmacy', 'Disponible en officine')}
                </span>
                <span className="flex items-center gap-1 text-[#5C807F] dark:text-[#9FC8C7] font-medium">
-                  <Clock size={13} /> Retrait / Livraison
+                  <Clock size={13} /> {t('product_page.pickup_or_delivery', 'Retrait / Livraison')}
                </span>
             </div>
 
             {/* À savoir */}
             <div className="space-y-1.5">
-               <h3 className="text-sm font-bold text-[#0A3D3B] dark:text-white">À savoir</h3>
+               <h3 className="text-sm font-bold text-[#0A3D3B] dark:text-white">{t('product_page.good_to_know', 'À savoir')}</h3>
                <p className="text-xs text-[#5C807F] dark:text-[#D7F1EA] leading-relaxed">
                   {medicalDetails}
                </p>
@@ -315,7 +315,7 @@ export function PatientProductDetails() {
               onClick={() => navigate('/patient/consult')}
               className="inline-flex items-center gap-1 text-xs font-bold text-[#0E7673] dark:text-[#38B794] hover:underline"
             >
-              <span>Demander conseil à un pharmacien en ligne</span>
+              <span>{t('product_page.ask_pharmacist', 'Demander conseil à un pharmacien en ligne')}</span>
               <ChevronRight size={14} />
             </button>
 
@@ -323,7 +323,7 @@ export function PatientProductDetails() {
                <div className="bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-900/60 rounded-xl p-3.5 flex gap-2.5">
                   <ShieldAlert className="text-amber-600 shrink-0 mt-0.5" size={18} />
                   <p className="text-xs text-amber-900 dark:text-amber-300 leading-relaxed">
-                     <strong>Ordonnance obligatoire :</strong> vous devrez joindre une prescription valide lors de la commande.
+                     <strong>{t('product_page.rx_mandatory_title', 'Ordonnance obligatoire :')}</strong> {t('product_page.rx_mandatory_desc', 'vous devrez joindre une prescription valide lors de la commande.')}
                   </p>
                </div>
             )}
@@ -332,10 +332,10 @@ export function PatientProductDetails() {
             <div className="pt-2">
                <div className="flex p-1 bg-white dark:bg-[#0A3D3B] rounded-xl shadow-sm border border-[#CFE4E3] dark:border-[#145250]">
                   {[
-                     { id: 'details', label: 'Indications' },
-                     { id: 'effects', label: 'Effets' },
-                     { id: 'directions', label: 'Posologie' },
-                     { id: 'reviews', label: 'Avis' }
+                     { id: 'details', label: t('product_page.tab_details', 'Indications') },
+                     { id: 'effects', label: t('product_page.tab_effects', 'Effets') },
+                     { id: 'directions', label: t('product_page.tab_directions', 'Posologie') },
+                     { id: 'reviews', label: t('product_page.tab_reviews', 'Avis') }
                   ].map(tab => (
                     <button 
                       key={tab.id}
@@ -361,16 +361,16 @@ export function PatientProductDetails() {
                        {activeTab === 'details' && (
                          <div className="bg-white dark:bg-[#0A3D3B] rounded-xl p-4 border border-[#CFE4E3] dark:border-[#145250]">
                             <h5 className="font-bold text-xs uppercase tracking-wider mb-2 text-[#0E7673] dark:text-[#38B794]">
-                               Description & Indication Thérapeutique
+                              {t('product_page.desc_title', 'Description & Indication Thérapeutique')}
                             </h5>
                             <p className="text-xs text-[#0A3D3B]/90 dark:text-[#D7F1EA] leading-relaxed font-medium">
                                {medicalDetails}
                             </p>
                             <div className="mt-3 pt-3 border-t border-[#CFE4E3] dark:border-[#145250] grid grid-cols-2 gap-2 text-[11px]">
-                               <div><span className="font-bold text-[#5C807F] dark:text-[#9FC8C7]">DCI :</span> <span className="text-[#0A3D3B] dark:text-white font-medium">{rawDci}</span></div>
-                               <div><span className="font-bold text-[#5C807F] dark:text-[#9FC8C7]">Fabricant :</span> <span className="text-[#0A3D3B] dark:text-white font-medium">{rawBrand}</span></div>
-                               <div><span className="font-bold text-[#5C807F] dark:text-[#9FC8C7]">Dosage :</span> <span className="text-[#0A3D3B] dark:text-white font-medium">{product.dosage || 'Standard'}</span></div>
-                               <div><span className="font-bold text-[#5C807F] dark:text-[#9FC8C7]">Forme :</span> <span className="text-[#0A3D3B] dark:text-white font-medium">{product.form || 'Boîte'}</span></div>
+                               <div><span className="font-bold text-[#5C807F] dark:text-[#9FC8C7]">{t('product_page.dci', 'DCI')} :</span> <span className="text-[#0A3D3B] dark:text-white font-medium">{rawDci}</span></div>
+                               <div><span className="font-bold text-[#5C807F] dark:text-[#9FC8C7]">{t('product_page.manufacturer', 'Fabricant')} :</span> <span className="text-[#0A3D3B] dark:text-white font-medium">{rawBrand}</span></div>
+                               <div><span className="font-bold text-[#5C807F] dark:text-[#9FC8C7]">{t('product_page.dosage', 'Dosage')} :</span> <span className="text-[#0A3D3B] dark:text-white font-medium">{product.dosage || t('product_page.standard', 'Standard')}</span></div>
+                               <div><span className="font-bold text-[#5C807F] dark:text-[#9FC8C7]">{t('product_page.form', 'Forme')} :</span> <span className="text-[#0A3D3B] dark:text-white font-medium">{product.form || t('product_page.box', 'Boîte')}</span></div>
                             </div>
                          </div>
                        )}
@@ -378,7 +378,7 @@ export function PatientProductDetails() {
                        {activeTab === 'effects' && (
                          <div className="bg-white dark:bg-[#0A3D3B] rounded-xl p-4 border border-[#CFE4E3] dark:border-[#145250]">
                             <h5 className="font-bold text-xs uppercase tracking-wider mb-2 text-[#0E7673] dark:text-[#38B794]">
-                               Action & Tolérance Clinique
+                              {t('product_page.effects_title', 'Action & Tolérance Clinique')}
                             </h5>
                             <p className="text-xs text-[#0A3D3B]/90 dark:text-[#D7F1EA] leading-relaxed font-medium">
                                {medicalEffects}
@@ -393,8 +393,8 @@ export function PatientProductDetails() {
                                   <Info size={18} />
                                </div>
                                <div>
-                                  <p className="font-bold text-[#0A3D3B] dark:text-white text-xs">Conseils d'utilisation & Posologie</p>
-                                  <p className="text-[11px] text-[#5C807F] dark:text-[#9FC8C7] font-medium">Consultez la notice du laboratoire pharmaceutique</p>
+                                  <p className="font-bold text-[#0A3D3B] dark:text-white text-xs">{t('product_page.directions_title', "Conseils d'utilisation & Posologie")}</p>
+                                  <p className="text-[11px] text-[#5C807F] dark:text-[#9FC8C7] font-medium">{t('product_page.directions_subtitle', 'Consultez la notice du laboratoire pharmaceutique')}</p>
                                </div>
                             </div>
                             <p className="text-xs text-[#0A3D3B]/90 dark:text-[#D7F1EA] leading-relaxed font-medium">
@@ -409,7 +409,7 @@ export function PatientProductDetails() {
                              reviews.map(rev => (
                                <div key={rev.id} className="bg-white dark:bg-[#0A3D3B] p-3.5 rounded-xl border border-[#CFE4E3] dark:border-[#145250] shadow-sm">
                                   <div className="flex justify-between items-start mb-1.5">
-                                    <h5 className="font-bold text-[#0A3D3B] dark:text-white text-xs">{rev.userName || rev.user_name || "Patient vérifié"}</h5>
+                                    <h5 className="font-bold text-[#0A3D3B] dark:text-white text-xs">{rev.userName || rev.user_name || t('product_page.verified_patient', "Patient vérifié")}</h5>
                                     <div className="flex gap-0.5">
                                       {[1, 2, 3, 4, 5].map(star => (
                                         <Star key={star} size={11} className={star <= (rev.rating || 5) ? "text-amber-500 fill-amber-500" : "text-[#CFE4E3]"} />
@@ -422,7 +422,7 @@ export function PatientProductDetails() {
                              ))
                            ) : (
                              <div className="bg-white dark:bg-[#0A3D3B] p-6 rounded-xl border border-[#CFE4E3] dark:border-[#145250] text-center">
-                                <p className="text-xs text-[#5C807F] dark:text-[#9FC8C7] font-medium">Aucun avis pour le moment sur ce produit.</p>
+                                <p className="text-xs text-[#5C807F] dark:text-[#9FC8C7] font-medium">{t('product_page.no_reviews', 'Aucun avis pour le moment sur ce produit.')}</p>
                              </div>
                            )}
                          </div>
@@ -440,7 +440,7 @@ export function PatientProductDetails() {
             <button
                type="button"
                onClick={decrementQty}
-               aria-label="Diminuer la quantité"
+               aria-label={t('product_page.decrease_qty', 'Diminuer la quantité')}
                className="font-bold text-lg w-8 h-8 flex items-center justify-center active:scale-90 transition-transform text-[#0E7673] dark:text-[#38B794]"
             >
                −
@@ -449,7 +449,7 @@ export function PatientProductDetails() {
             <button
                type="button"
                onClick={incrementQty}
-               aria-label="Augmenter la quantité"
+               aria-label={t('product_page.increase_qty', 'Augmenter la quantité')}
                className="font-bold text-lg w-8 h-8 flex items-center justify-center active:scale-90 transition-transform text-[#0E7673] dark:text-[#38B794]"
             >
                +
@@ -460,11 +460,11 @@ export function PatientProductDetails() {
            onClick={handleAddToCart}
            className="flex-1 min-h-[48px] bg-[#0E7673] hover:bg-[#0A5A58] text-white rounded-full font-bold py-3 px-4 transition shadow-sm flex items-center justify-center text-sm active:scale-[0.98] tabular-nums"
          >
-            Ajouter · {formatCurrency(product.price * quantity)}
+            {t('product_page.add_btn', 'Ajouter')} · {formatCurrency(product.price * quantity)}
          </button>
          <button 
            type="button"
-           aria-label="Commander maintenant"
+           aria-label={t('product_page.order_now', 'Commander maintenant')}
            className="w-12 h-12 shrink-0 bg-[#E7F1F1] dark:bg-[#062625] hover:bg-[#D7F1EA] text-[#0E7673] dark:text-[#38B794] border border-[#CFE4E3] dark:border-[#145250] rounded-full flex items-center justify-center transition active:scale-95"
            onClick={handleOrderNow}
          >

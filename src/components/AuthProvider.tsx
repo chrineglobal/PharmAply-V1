@@ -42,23 +42,10 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   const [refreshToggle, setRefreshToggle] = useState(false);
 
   useEffect(() => {
-    // Check local storage for impersonation data on mount
-    try {
-      const stored = localStorage.getItem('impersonation_state');
-      if (stored) {
-        const parsed = JSON.parse(stored);
-        setImpersonatedUser(parsed.user);
-        setImpersonatedRole(parsed.role);
-        setImpersonatedUserData(parsed.userData || null);
-      }
-    } catch (e) {
-      console.warn('Failed to parse impersonation state');
-    }
-
     const { data: { subscription: authSubscription } } = supabase.auth.onAuthStateChange(
       (event, session) => {
         if (event === 'SIGNED_OUT' || (event === 'TOKEN_REFRESHED' && !session)) {
-          // Gracefully clear corrupt state and handle redirect
+          // Gracefully clear state and user-scoped caches
           setActualUser(null);
           setActualRole(null);
           setActualUserData(null);
@@ -66,10 +53,17 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
           setImpersonatedRole(null);
           setImpersonatedUserData(null);
           localStorage.removeItem('impersonation_state');
-          
-          // Only redirect if we are not already on the login or onboarding pages
-          if (window.location.pathname !== '/' && window.location.pathname !== '/admin-login') {
-             window.location.href = '/';
+
+          const publicPaths = [
+            '/',
+            '/admin-login',
+            '/forget-password',
+            '/pharmacist-registration',
+            '/freelance-registration',
+            '/driver-registration',
+          ];
+          if (!publicPaths.includes(window.location.pathname)) {
+            window.location.href = '/';
           }
         }
       }
@@ -82,8 +76,32 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
           const userDoc = await getDoc(doc(db, 'users', currentUser.uid));
           if (userDoc.exists()) {
             const data = userDoc.data();
-            setActualRole(data.role);
+            const verifiedRole = data.role || null;
+            setActualRole(verifiedRole);
             setActualUserData(data);
+
+            // Only verified admins may restore an active impersonation session
+            if (verifiedRole === 'admin') {
+              try {
+                const stored = localStorage.getItem('impersonation_state');
+                if (stored) {
+                  const parsed = JSON.parse(stored);
+                  if (parsed?.user?.uid && parsed?.role) {
+                    setImpersonatedUser(parsed.user);
+                    setImpersonatedRole(parsed.role);
+                    setImpersonatedUserData(parsed.userData || null);
+                  }
+                }
+              } catch (e) {
+                localStorage.removeItem('impersonation_state');
+              }
+            } else {
+              setImpersonatedUser(null);
+              setImpersonatedRole(null);
+              setImpersonatedUserData(null);
+              localStorage.removeItem('impersonation_state');
+            }
+
             if (data.photoURL || data.photoUrl || data.avatar_url) {
               setActualUser(prev => prev ? ({
                 ...prev,
@@ -94,11 +112,19 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
           } else {
             setActualRole(null);
             setActualUserData(null);
+            setImpersonatedUser(null);
+            setImpersonatedRole(null);
+            setImpersonatedUserData(null);
+            localStorage.removeItem('impersonation_state');
           }
         } catch (error) {
           console.error("Error fetching user role", error);
           setActualRole(null);
           setActualUserData(null);
+          setImpersonatedUser(null);
+          setImpersonatedRole(null);
+          setImpersonatedUserData(null);
+          localStorage.removeItem('impersonation_state');
         }
       } else {
         setActualRole(null);
@@ -132,7 +158,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
           const userDoc = await getDoc(doc(db, 'users', data.session.user.id));
           if (userDoc.exists()) {
             uData = userDoc.data();
-            setActualRole(uData.role);
+            setActualRole(uData.role || null);
             setActualUserData(uData);
           }
         } catch (e) {
@@ -154,6 +180,10 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   };
 
   const impersonateUser = (targetUser: User | null, targetRole: string | null, targetUserData: any | null = null) => {
+    if (targetUser && actualRole !== 'admin') {
+      console.warn('Unauthorized impersonation attempt blocked.');
+      return;
+    }
     setImpersonatedUser(targetUser);
     setImpersonatedRole(targetRole);
     setImpersonatedUserData(targetUserData);
@@ -165,7 +195,10 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   };
 
   const stopImpersonating = () => {
-    impersonateUser(null, null, null);
+    setImpersonatedUser(null);
+    setImpersonatedRole(null);
+    setImpersonatedUserData(null);
+    localStorage.removeItem('impersonation_state');
   };
 
   const rawActiveUser = impersonatedUser || actualUser;

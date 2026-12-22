@@ -95,28 +95,28 @@ export function PatientProfileDetails() {
          <button onClick={() => navigate(-1)} className="p-2 -ml-2 rounded-full bg-[#F5FAFA] dark:bg-[#062625] border border-[#CFE4E3] dark:border-[#145250] text-[#0A3D3B] dark:text-white hover:bg-[#E7F1F1] dark:hover:bg-[#0E4A47] transition">
             <ArrowLeft size={20} />
          </button>
-         <h1 className="font-bold text-[#0A3D3B] dark:text-white text-xl">Profile & Credentials</h1>
+         <h1 className="font-bold text-[#0A3D3B] dark:text-white text-xl">{t('profile_details_page.title')}</h1>
          <div className="w-8"></div>
       </div>
 
       <div className="flex-1 overflow-y-auto p-6 space-y-6">
           <div className="bg-white dark:bg-[#0A3D3B] rounded-2xl border border-[#CFE4E3] dark:border-[#145250] shadow-sm overflow-visible p-6 space-y-4">
              <h2 className="font-bold text-[#0A3D3B] dark:text-white flex items-center gap-2">
-                <User size={18} className="text-[#0E7673] dark:text-[#38B794]" /> Personal Information
+                <User size={18} className="text-[#0E7673] dark:text-[#38B794]" /> {t('profile_details_page.personal_info')}
              </h2>
              <div>
-                <label className="block text-xs font-bold text-[#5C807F] dark:text-[#9FC8C7] mb-1 uppercase tracking-wider">Full Name</label>
+                <label className="block text-xs font-bold text-[#5C807F] dark:text-[#9FC8C7] mb-1 uppercase tracking-wider">{t('profile_details_page.full_name')}</label>
                 <input 
                    type="text"
                    name="fullName"
                    value={formData.fullName}
                    onChange={handleChange}
                    className="w-full bg-[#F5FAFA] dark:bg-[#062625] border border-[#CFE4E3] dark:border-[#145250] rounded-xl px-4 py-3 text-sm text-[#0A3D3B] dark:text-white focus:ring-2 focus:ring-[#0E7673] outline-none"
-                   placeholder="Your full name"
+                   placeholder={t('profile_details_page.full_name_placeholder')}
                 />
              </div>
              <div>
-                <label className="block text-xs font-bold text-[#5C807F] dark:text-[#9FC8C7] mb-1 uppercase tracking-wider">Contact Number</label>
+                <label className="block text-xs font-bold text-[#5C807F] dark:text-[#9FC8C7] mb-1 uppercase tracking-wider">{t('profile_details_page.phone')}</label>
                 <div className="relative">
                    <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
                       <Phone size={16} className="text-[#5C807F] dark:text-[#9FC8C7]" />
@@ -127,7 +127,7 @@ export function PatientProfileDetails() {
                       value={formData.phoneNumber}
                       onChange={handleChange}
                       className="w-full bg-[#F5FAFA] dark:bg-[#062625] border border-[#CFE4E3] dark:border-[#145250] rounded-xl pl-10 pr-4 py-3 text-sm text-[#0A3D3B] dark:text-white focus:ring-2 focus:ring-[#0E7673] outline-none"
-                      placeholder="+1 (555) 000-0000"
+                      placeholder={t('profile_details_page.phone_placeholder')}
                    />
                 </div>
              </div>
@@ -135,11 +135,11 @@ export function PatientProfileDetails() {
 
           <div className="bg-white dark:bg-[#0A3D3B] rounded-2xl border border-[#CFE4E3] dark:border-[#145250] shadow-sm overflow-visible p-6 space-y-4">
              <h2 className="font-bold text-[#0A3D3B] dark:text-white flex items-center gap-2">
-                <MapPin size={18} className="text-[#0E7673] dark:text-[#38B794]" /> Adresse de Livraison
+                <MapPin size={18} className="text-[#0E7673] dark:text-[#38B794]" /> {t('profile_details_page.delivery_address')}
              </h2>
              <div>
                 <label className="block text-xs font-bold text-[#5C807F] dark:text-[#9FC8C7] mb-1 uppercase tracking-wider">
-                  Adresse Principale (Google Maps / Géolocalisée)
+                  {t('profile_details_page.primary_address')}
                 </label>
                 <GooglePlacesAddressInput
                   value={formData.deliveryAddress}
@@ -151,7 +151,7 @@ export function PatientProfileDetails() {
                       deliveryLng: lng
                     }));
                   }}
-                  placeholder="Ex: Bastos, Rue 1788, Yaoundé ou Akwa, Douala"
+                  placeholder={t('profile_details_page.address_placeholder')}
                 />
              </div>
           </div>
@@ -159,7 +159,7 @@ export function PatientProfileDetails() {
           <div className="bg-white dark:bg-[#0A3D3B] rounded-2xl border border-[#CFE4E3] dark:border-[#145250] shadow-sm overflow-visible p-6 space-y-4">
              <div className="flex items-center justify-between">
                  <h2 className="font-bold text-[#0A3D3B] dark:text-white flex items-center gap-2">
-                    <Hospital size={18} className="text-[#0E7673] dark:text-[#38B794]" /> Professional Credentials
+                    <Hospital size={18} className="text-[#0E7673] dark:text-[#38B794]" /> {t('profile_details_page.pro_credentials')}
                  </h2>
                  <button 
                    onClick={() => setFormData(s => ({ ...s, isHealthcareProvider: !s.isHealthcareProvider }))}
@@ -171,38 +171,38 @@ export function PatientProfileDetails() {
              
              {formData.isHealthcareProvider && (
                  <div className="space-y-4 pt-2 border-t border-[#CFE4E3] dark:border-[#145250]">
-                     <p className="text-xs text-[#5C807F] dark:text-[#9FC8C7]">Please provide your credentials for verification. This allows healthcare providers to order supplies directly.</p>
+                     <p className="text-xs text-[#5C807F] dark:text-[#9FC8C7]">{t('profile_details_page.pro_desc')}</p>
                      <div>
-                        <label className="block text-xs font-bold text-[#5C807F] dark:text-[#9FC8C7] mb-1 uppercase tracking-wider">Clinic / Hospital Name</label>
+                        <label className="block text-xs font-bold text-[#5C807F] dark:text-[#9FC8C7] mb-1 uppercase tracking-wider">{t('profile_details_page.clinic_name')}</label>
                         <input 
                            type="text"
                            name="clinicName"
                            value={formData.clinicName}
                            onChange={handleChange}
                            className="w-full bg-[#F5FAFA] dark:bg-[#062625] border border-[#CFE4E3] dark:border-[#145250] rounded-xl px-4 py-3 text-sm text-[#0A3D3B] dark:text-white focus:ring-2 focus:ring-[#0E7673] outline-none"
-                           placeholder="Name of your practice"
+                           placeholder={t('profile_details_page.clinic_placeholder')}
                         />
                      </div>
                      <div>
-                        <label className="block text-xs font-bold text-[#5C807F] dark:text-[#9FC8C7] mb-1 uppercase tracking-wider">Professional License #</label>
+                        <label className="block text-xs font-bold text-[#5C807F] dark:text-[#9FC8C7] mb-1 uppercase tracking-wider">{t('profile_details_page.license_num')}</label>
                         <input 
                            type="text"
                            name="professionalLicense"
                            value={formData.professionalLicense}
                            onChange={handleChange}
                            className="w-full bg-[#F5FAFA] dark:bg-[#062625] border border-[#CFE4E3] dark:border-[#145250] rounded-xl px-4 py-3 text-sm text-[#0A3D3B] dark:text-white focus:ring-2 focus:ring-[#0E7673] outline-none"
-                           placeholder="License number"
+                           placeholder={t('profile_details_page.license_placeholder')}
                         />
                      </div>
                      <div>
-                        <label className="block text-xs font-bold text-[#5C807F] dark:text-[#9FC8C7] mb-1 uppercase tracking-wider">NPI Number (if applicable)</label>
+                        <label className="block text-xs font-bold text-[#5C807F] dark:text-[#9FC8C7] mb-1 uppercase tracking-wider">{t('profile_details_page.npi_num')}</label>
                         <input 
                            type="text"
                            name="npiNumber"
                            value={formData.npiNumber}
                            onChange={handleChange}
                            className="w-full bg-[#F5FAFA] dark:bg-[#062625] border border-[#CFE4E3] dark:border-[#145250] rounded-xl px-4 py-3 text-sm text-[#0A3D3B] dark:text-white focus:ring-2 focus:ring-[#0E7673] outline-none"
-                           placeholder="National Provider Identifier"
+                           placeholder={t('profile_details_page.npi_placeholder')}
                         />
                      </div>
                  </div>
@@ -215,7 +215,7 @@ export function PatientProfileDetails() {
       <div className="p-6 bg-white dark:bg-[#0A3D3B] border-t border-[#CFE4E3] dark:border-[#145250] z-10 shrink-0">
          <button onClick={handleSave} disabled={loading} className="w-full bg-[#0E7673] hover:bg-[#0A5A58] text-white py-4 rounded-full font-bold transition-colors disabled:opacity-50 flex items-center justify-center gap-2">
             {loading ? <div className="w-5 h-5 border-2 border-white/30 border-t-white rounded-full animate-spin"></div> : 
-             success ? <><Check size={20} /> Saved Successfully</> : "Save Details"}
+             success ? <><Check size={20} /> {t('profile_details_page.saved_ok')}</> : t('profile_details_page.save_btn')}
          </button>
       </div>
     </div>

@@ -110,34 +110,36 @@ async function startServer() {
     return raw && raw.length < 250 ? raw : fallbackMessage;
   }
 
-  // Détecteur strict des demandes de conseil médical ou pharmaceutique (même en cas d'insistance)
+  type SupportedLang = "fr" | "en" | "ar";
+  function normalizeLang(raw?: string): SupportedLang {
+    const code = String(raw || "fr").toLowerCase().slice(0, 2);
+    if (code === "en") return "en";
+    if (code === "ar") return "ar";
+    return "fr";
+  }
+
+  // Détecteur strict des demandes de conseil médical ou pharmaceutique (FR, EN, AR — même en cas d'insistance)
   function isMedicalOrPharmaAdviceQuery(rawText: string): boolean {
     const q = (rawText || "").toLowerCase();
     // Si l'utilisateur demande uniquement à chercher/trouver le produit dans l'app ou à commander, ce n'est pas un conseil médical
-    const isPureAppLookup = (
-      (q.includes("je cherche") || q.includes("rechercher") || q.includes("trouver le") || q.includes("où trouver") || q.includes("disponible") || q.includes("catalogue") || q.includes("prix")) &&
-      !q.includes("posologie") &&
-      !q.includes("dose") &&
-      !q.includes("combien") &&
-      !q.includes("prendre") &&
-      !q.includes("conseil") &&
-      !q.includes("interaction") &&
-      !q.includes("effet") &&
-      !q.includes("contre-indication") &&
-      !q.includes("mal ") &&
-      !q.includes("fièvre") &&
-      !q.includes("fievre") &&
-      !q.includes("douleur") &&
-      !q.includes("soigner") &&
-      !q.includes("recommande") &&
-      !q.includes("propose") &&
-      !q.includes("remplacer") &&
-      !q.includes("équivalent") &&
-      !q.includes("equivalent")
-    );
-    if (isPureAppLookup) return false;
+    const hasLookupIntent =
+      q.includes("je cherche") || q.includes("rechercher") || q.includes("trouver le") || q.includes("où trouver") ||
+      q.includes("disponible") || q.includes("catalogue") || q.includes("prix") ||
+      q.includes("looking for") || q.includes("search for") || q.includes("where to find") || q.includes("in stock") || q.includes("price of") ||
+      q.includes("أبحث عن") || q.includes("بحث عن") || q.includes("أين أجد") || q.includes("سعر");
+    const hasClinicalHazard =
+      q.includes("posologie") || q.includes("dose") || q.includes("dosage") || q.includes("combien") ||
+      q.includes("prendre") || q.includes("conseil") || q.includes("interaction") || q.includes("effet") ||
+      q.includes("contre-indication") || q.includes("mal ") || q.includes("fièvre") || q.includes("fievre") ||
+      q.includes("douleur") || q.includes("soigner") || q.includes("recommande") || q.includes("propose") ||
+      q.includes("remplacer") || q.includes("équivalent") || q.includes("equivalent") ||
+      q.includes("should i take") || q.includes("how much") || q.includes("side effect") || q.includes("pain") ||
+      q.includes("fever") || q.includes("symptom") || q.includes("recommend") || q.includes("pregnant") ||
+      q.includes("جرعة") || q.includes("ألم") || q.includes("حمى") || q.includes("أعراض") || q.includes("تنصحني") || q.includes("هل أستطيع");
+    if (hasLookupIntent && !hasClinicalHazard) return false;
 
     const medicalPatterns = [
+      // French
       "posologie", "dosage", "combien prendre", "quelle dose", "dose maximale",
       "conseil pharmaceutique", "conseil médical", "conseil medical", "avis médical",
       "quel médicament", "quel medicament", "que prendre", "quoi prendre",
@@ -150,140 +152,341 @@ async function startServer() {
       "infection", "antibiotique", "anti-inflammatoire", "douleur", "vertige",
       "tension artérielle", "diabète", "diabete", "paludisme", "grippe", "rhume",
       "expliquer mon ordonnance", "comment prendre", "à quel moment prendre",
-      "est-ce que je peux prendre", "puis-je prendre", "sans danger", "remplacer ce médicament"
+      "est-ce que je peux prendre", "puis-je prendre", "sans danger", "remplacer ce médicament",
+      // English
+      "what should i take", "which medicine", "which medication", "recommend a medicine", "recommend medication",
+      "medical advice", "pharmaceutical advice", "side effect", "side effects", "overdose",
+      "can i take", "is it safe", "drug interaction", "contraindication", "how many pills",
+      "max dose", "maximum dose", "headache", "stomach ache", "sore throat", "fever",
+      "cough", "diarrhea", "vomiting", "infection", "antibiotic", "painkiller", "malaria",
+      "flu", "cold", "pregnant", "pregnancy", "breastfeeding", "symptom", "symptoms",
+      "diagnose", "diagnosis", "explain my prescription", "substitute for", "alternative medicine",
+      "treatment for", "cure for",
+      // Arabic
+      "جرعة", "كم أتناول", "نصيحة طبية", "نصيحة صيدلانية", "أي دواء", "ماذا آخذ",
+      "دواء لـ", "تنصحني بدواء", "وصفة طبية", "علاج لـ", "تفاعل دوائي", "أعراض جانبية",
+      "آثار جانبية", "حساسية", "جرعة زائدة", "حامل", "رضاعة", "أعراض", "تشخيص",
+      "ألم", "صداع", "حمى", "سعال", "إسهال", "تقيؤ", "التهاب", "مضاد حيوي",
+      "هل أستطيع أخذ", "هل يمكنني تناول", "بديل للدواء", "اشرح لي الوصفة"
     ];
 
     return medicalPatterns.some((pattern) => q.includes(pattern));
   }
 
-  function buildAssistantActions(lastText: string): Array<{ type: string; label: string; query?: string }> {
+  function buildAssistantActions(lastText: string, lang: SupportedLang = "fr"): Array<{ type: string; label: string; query?: string }> {
     const q = (lastText || "").toLowerCase();
     const actions: Array<{ type: string; label: string; query?: string }> = [];
 
-    if (isMedicalOrPharmaAdviceQuery(lastText) || q.includes("pharmacien") || q.includes("consulter") || q.includes("freelance") || q.includes("en ligne")) {
-      actions.push({ type: "consult_pharmacist", label: "Consulter un pharmacien en ligne" });
+    const labels = {
+      fr: {
+        consult: "Consulter un pharmacien en ligne",
+        search: "Rechercher dans le catalogue",
+        searchFor: (c: string) => `Rechercher « ${c} »`,
+        orders: "Voir mes commandes & suivis",
+        scan: "Scanner une ordonnance",
+        support: "Contacter le support client",
+      },
+      en: {
+        consult: "Consult an online pharmacist",
+        search: "Search in catalog",
+        searchFor: (c: string) => `Search "${c}"`,
+        orders: "View my orders & tracking",
+        scan: "Scan a prescription",
+        support: "Contact customer support",
+      },
+      ar: {
+        consult: "استشر صيدليًا عبر الإنترنت",
+        search: "البحث في الكتالوج",
+        searchFor: (c: string) => `ابحث عن "${c}"`,
+        orders: "عرض طلباتي والتتبع",
+        scan: "مسح وصفة طبية",
+        support: "التواصل مع دعم العملاء",
+      },
+    }[lang];
+
+    if (
+      isMedicalOrPharmaAdviceQuery(lastText) ||
+      q.includes("pharmacien") || q.includes("pharmacist") || q.includes("صيدلي") ||
+      q.includes("consulter") || q.includes("consult") || q.includes("استشارة") ||
+      q.includes("en ligne") || q.includes("online") || q.includes("متاح")
+    ) {
+      actions.push({ type: "consult_pharmacist", label: labels.consult });
     }
 
-    if (q.includes("cherche") || q.includes("trouver") || q.includes("médicament") || q.includes("medicament") || q.includes("catalogue")) {
+    if (
+      q.includes("cherche") || q.includes("trouver") || q.includes("médicament") || q.includes("medicament") || q.includes("catalogue") ||
+      q.includes("search") || q.includes("find") || q.includes("medicine") || q.includes("catalog") ||
+      q.includes("أبحث") || q.includes("دواء") || q.includes("كتالوج")
+    ) {
       const cleaned = lastText
         .replace(/je\s+(cherche|recherche|veux\s+trouver)\s+(du|de\s+la|de\s+l'|des|le|la|un|une)?/gi, "")
         .replace(/où\s+trouver\s+(du|de\s+la|de\s+l'|des|le|la)?/gi, "")
-        .replace(/[?!.]/g, "")
+        .replace(/(i\s+am\s+looking\s+for|search\s+for|find|where\s+to\s+find)\s+(a|an|the|some)?/gi, "")
+        .replace(/أبحث\s+عن|أين\s+أجد/g, "")
+        .replace(/[?!.؟]/g, "")
         .trim();
       actions.push({
         type: "search_product",
-        label: cleaned.length >= 2 && cleaned.length <= 40 ? `Rechercher « ${cleaned} »` : "Rechercher dans le catalogue",
+        label: cleaned.length >= 2 && cleaned.length <= 40 ? labels.searchFor(cleaned) : labels.search,
         query: cleaned.length >= 2 && cleaned.length <= 40 ? cleaned : "",
       });
     }
 
-    if (q.includes("livraison") || q.includes("retard") || q.includes("tarde") || q.includes("express") || q.includes("commande") || q.includes("suivi")) {
-      actions.push({ type: "open_orders", label: "Voir mes commandes & suivis" });
+    if (
+      q.includes("livraison") || q.includes("retard") || q.includes("tarde") || q.includes("express") || q.includes("commande") || q.includes("suivi") ||
+      q.includes("delivery") || q.includes("late") || q.includes("delay") || q.includes("order") || q.includes("track") ||
+      q.includes("توصيل") || q.includes("تأخر") || q.includes("طلب") || q.includes("تتبع")
+    ) {
+      actions.push({ type: "open_orders", label: labels.orders });
     }
 
-    if (q.includes("scanner") || q.includes("ordonnance") || q.includes("photo")) {
-      actions.push({ type: "open_scanner", label: "Scanner une ordonnance" });
+    if (q.includes("scanner") || q.includes("ordonnance") || q.includes("photo") || q.includes("scan") || q.includes("prescription") || q.includes("وصفة") || q.includes("مسح")) {
+      actions.push({ type: "open_scanner", label: labels.scan });
     }
 
-    if (q.includes("support") || q.includes("problème") || q.includes("probleme") || q.includes("aide") || q.includes("bug") || q.includes("retard") || q.includes("tarde") || q.includes("paiement") || actions.length === 0) {
-      actions.push({ type: "contact_support", label: "Contacter le support client" });
+    if (
+      q.includes("support") || q.includes("problème") || q.includes("probleme") || q.includes("aide") || q.includes("bug") ||
+      q.includes("retard") || q.includes("tarde") || q.includes("paiement") ||
+      q.includes("help") || q.includes("problem") || q.includes("issue") || q.includes("payment") || q.includes("late") ||
+      q.includes("دعم") || q.includes("مشكلة") || q.includes("مساعدة") || q.includes("دفع") ||
+      actions.length === 0
+    ) {
+      actions.push({ type: "contact_support", label: labels.support });
     }
 
     return actions;
   }
 
   // Fallback strict d'aide à l'utilisation & support client (ZÉRO conseil pharmaceutique)
-  function generateFallbackSupportResponse(lastText: string) {
+  function generateFallbackSupportResponse(lastText: string, lang: SupportedLang = "fr") {
     const query = (lastText || "").toLowerCase();
 
     if (isMedicalOrPharmaAdviceQuery(lastText)) {
-      return {
-        text: `Je ne suis pas autorisé à donner des conseils pharmaceutiques ou médicaux, ni à recommander ou proposer un médicament — même si vous insistez. Mon rôle est strictement de vous aider à utiliser l'application PharmAply et à contacter le support client.
+      const refusalByLang = {
+        fr: {
+          text: `Je ne suis pas autorisé à donner des conseils pharmaceutiques ou médicaux, ni à recommander ou proposer un médicament — même si vous insistez. Mon rôle est strictement de vous aider à utiliser l'application PharmAply et à contacter le support client.
 
-Pour obtenir un avis professionnel adapté à votre situation, je vous invite à consulter directement un **pharmacien freelance disponible en ligne** (par message, appel audio ou appel vidéo).
+Pour obtenir un avis professionnel adapté à votre situation, je vous invite à consulter directement un **pharmacien disponible en ligne** (par message, appel audio ou appel vidéo).
 
 *En cas d'urgence vitale, appelez immédiatement le **15 (SAMU)** ou le **112**.*`,
-        mapsPlaces: [],
-        actions: [
-          { type: "consult_pharmacist", label: "Consulter un pharmacien en ligne" },
-          { type: "contact_support", label: "Contacter le support client" },
-        ],
-      };
+          actions: [
+            { type: "consult_pharmacist", label: "Consulter un pharmacien en ligne" },
+            { type: "contact_support", label: "Contacter le support client" },
+          ],
+        },
+        en: {
+          text: `I am not authorized to provide medical or pharmaceutical advice, nor to recommend or suggest any medication — even if you insist. My role is strictly to help you use the PharmAply app and reach customer support.
+
+For professional advice tailored to your situation, please consult an **online pharmacist** directly (via message, audio call, or video call).
+
+*In a life-threatening emergency, call **15** or **112** immediately.*`,
+          actions: [
+            { type: "consult_pharmacist", label: "Consult an online pharmacist" },
+            { type: "contact_support", label: "Contact customer support" },
+          ],
+        },
+        ar: {
+          text: `غير مسموح لي بتقديم استشارات طبية أو صيدلانية، ولا باقتراح أو التوصية بأي دواء — حتى عند الإصرار. دوري يقتصر حصريًا على مساعدتك في استخدام تطبيق فارم أبلي والتواصل مع دعم العملاء.
+
+للحصول على رأي مهني مناسب لحالتك، يُرجى استشارة **صيدلي متاح عبر الإنترنت** مباشرةً (عبر الرسائل أو المكالمة الصوتية أو مكالمة الفيديو).
+
+*في حالات الطوارئ الحرجة، اتصل فورًا برقم الإسعاف **15** أو **112**.*`,
+          actions: [
+            { type: "consult_pharmacist", label: "استشر صيدليًا عبر الإنترنت" },
+            { type: "contact_support", label: "التواصل مع دعم العملاء" },
+          ],
+        },
+      }[lang];
+      return { ...refusalByLang, mapsPlaces: [] };
     }
 
-    if (query.includes("retard") || query.includes("tarde") || query.includes("express") || query.includes("livraison")) {
-      return {
-        text: `Voici comment gérer votre livraison sur **PharmAply** :
+    if (query.includes("retard") || query.includes("tarde") || query.includes("express") || query.includes("livraison") || query.includes("delivery") || query.includes("late") || query.includes("delay") || query.includes("توصيل") || query.includes("تأخر")) {
+      const deliveryByLang = {
+        fr: {
+          text: `Voici comment gérer votre livraison sur **PharmAply** :
 
 • **Livraison qui tarde :** Ouvrez l'onglet **Commandes**, sélectionnez votre commande pour voir le suivi en direct et contacter votre livreur ou la pharmacie.
 • **Livraison express :** Lors de votre commande, choisissez le mode **Livraison** avec votre adresse exacte pour qu'un livreur disponible soit assigné rapidement.
 • **Besoin d'intervention ?** Si le retard persiste ou en cas de problème, contactez directement notre **support client 24h/24**.`,
-        mapsPlaces: [],
-        actions: [
-          { type: "open_orders", label: "Voir mes commandes & suivis" },
-          { type: "contact_support", label: "Contacter le support client" },
-        ],
-      };
+          actions: [
+            { type: "open_orders", label: "Voir mes commandes & suivis" },
+            { type: "contact_support", label: "Contacter le support client" },
+          ],
+        },
+        en: {
+          text: `Here is how to manage your delivery on **PharmAply**:
+
+• **Late delivery:** Open the **Orders** tab, select your order to view live tracking and contact your courier or pharmacy.
+• **Express delivery:** During checkout, select **Delivery** with your exact address so an available courier is assigned quickly.
+• **Need help?** If the delay continues or you run into an issue, reach our **24/7 customer support**.`,
+          actions: [
+            { type: "open_orders", label: "View my orders & tracking" },
+            { type: "contact_support", label: "Contact customer support" },
+          ],
+        },
+        ar: {
+          text: `إليك كيفية متابعة التوصيل في **فارم أبلي**:
+
+• **تأخر التوصيل:** افتح تبويب **الطلبات**، واختر طلبك لمتابعة التتبع المباشر والتواصل مع السائق أو الصيدلية.
+• **التوصيل السريع:** عند إتمام الطلب، اختر وضع **التوصيل** مع تحديد عنوانك بدقة ليتم تعيين سائق متاح بسرعة.
+• **هل تحتاج مساعدة؟** إذا استمر التأخير أو واجهت مشكلة، تواصل مباشرة مع **دعم العملاء على مدار الساعة**.`,
+          actions: [
+            { type: "open_orders", label: "عرض طلباتي والتتبع" },
+            { type: "contact_support", label: "التواصل مع دعم العملاء" },
+          ],
+        },
+      }[lang];
+      return { ...deliveryByLang, mapsPlaces: [] };
     }
 
-    if (query.includes("commande") || query.includes("commander") || query.includes("payer") || query.includes("panier")) {
-      return {
-        text: `Passer une commande sur **PharmAply** se fait en 3 étapes simples :
+    if (query.includes("commande") || query.includes("commander") || query.includes("payer") || query.includes("panier") || query.includes("order") || query.includes("checkout") || query.includes("cart") || query.includes("pay") || query.includes("طلب") || query.includes("دفع") || query.includes("سلة")) {
+      const orderByLang = {
+        fr: {
+          text: `Passer une commande sur **PharmAply** se fait en 3 étapes simples :
 
 1. **Rechercher** : Tapez le nom du médicament dans la barre de recherche (ou scannez votre ordonnance depuis le bouton central **Scanner**).
 2. **Commander** : Ajoutez les articles disponibles au panier, choisissez retrait en officine ou livraison, puis validez le paiement (MTN MoMo / Orange Money).
 3. **Recevoir** : Suivez l'avancement en temps réel depuis l'onglet **Commandes**.`,
-        mapsPlaces: [],
-        actions: [
-          { type: "search_product", label: "Rechercher un produit", query: "" },
-          { type: "open_orders", label: "Voir mes commandes" },
-        ],
-      };
+          actions: [
+            { type: "search_product", label: "Rechercher un produit", query: "" },
+            { type: "open_orders", label: "Voir mes commandes" },
+          ],
+        },
+        en: {
+          text: `Placing an order on **PharmAply** takes 3 simple steps:
+
+1. **Search:** Type the medication name in the search bar (or scan your prescription with the center **Scan** button).
+2. **Order:** Add available items to your cart, choose pharmacy pickup or delivery, then complete payment (MTN MoMo / Orange Money).
+3. **Receive:** Track your order status in real time from the **Orders** tab.`,
+          actions: [
+            { type: "search_product", label: "Search a product", query: "" },
+            { type: "open_orders", label: "View my orders" },
+          ],
+        },
+        ar: {
+          text: `يتم تقديم الطلب في **فارم أبلي** عبر 3 خطوات بسيطة:
+
+1. **بحث:** اكتب اسم الدواء في شريط البحث (أو امسح وصفتك الطبية عبر زر **المسح** المركزي).
+2. **طلب:** أضف المنتجات المتاحة إلى السلة، واختر الاستلام من الصيدلية أو التوصيل، ثم أتمم الدفع (MTN MoMo / Orange Money).
+3. **استلام:** تابع حالة طلبك مباشرةً من تبويب **الطلبات**.`,
+          actions: [
+            { type: "search_product", label: "البحث عن منتج", query: "" },
+            { type: "open_orders", label: "عرض طلباتي" },
+          ],
+        },
+      }[lang];
+      return { ...orderByLang, mapsPlaces: [] };
     }
 
-    if (query.includes("pharmacien") || query.includes("en ligne") || query.includes("consulter")) {
-      return {
-        text: `Pour échanger avec un **pharmacien freelance disponible en ligne**, appuyez sur le bouton **Pharmacien** dans la barre de navigation du bas (ou utilisez le bouton ci-dessous).
+    if (query.includes("pharmacien") || query.includes("en ligne") || query.includes("consulter") || query.includes("pharmacist") || query.includes("online") || query.includes("consult") || query.includes("صيدلي") || query.includes("استشارة")) {
+      const consultByLang = {
+        fr: {
+          text: `Pour échanger avec un **pharmacien disponible en ligne**, appuyez sur le bouton **Pharmacien** dans la barre de navigation du bas (ou utilisez le bouton ci-dessous).
 
 Vous pourrez consulter les profils, les tarifs et contacter un pharmacien par **message**, **appel audio** ou **appel vidéo**.`,
-        mapsPlaces: [],
-        actions: [{ type: "consult_pharmacist", label: "Voir les pharmaciens en ligne" }],
-      };
+          actions: [{ type: "consult_pharmacist", label: "Voir les pharmaciens en ligne" }],
+        },
+        en: {
+          text: `To speak with an **online pharmacist**, tap the **Pharmacist** button in the bottom navigation bar (or use the button below).
+
+You can browse profiles and rates, and connect via **message**, **audio call**, or **video call**.`,
+          actions: [{ type: "consult_pharmacist", label: "See online pharmacists" }],
+        },
+        ar: {
+          text: `للتواصل مع **صيدلي متاح عبر الإنترنت**، اضغط على زر **الصيدلي** في شريط التنقل السفلي (أو استخدم الزر أدناه).
+
+يمكنك تصفح الملفات الشخصية والأسعار والتواصل عبر **الرسائل** أو **المكالمة الصوتية** أو **مكالمة الفيديو**.`,
+          actions: [{ type: "consult_pharmacist", label: "عرض الصيادلة المتاحين" }],
+        },
+      }[lang];
+      return { ...consultByLang, mapsPlaces: [] };
     }
 
-    if (query.includes("cherche") || query.includes("trouver") || query.includes("catalogue") || query.includes("prix")) {
+    if (query.includes("cherche") || query.includes("trouver") || query.includes("catalogue") || query.includes("prix") || query.includes("search") || query.includes("find") || query.includes("catalog") || query.includes("price") || query.includes("أبحث") || query.includes("سعر")) {
       const cleaned = lastText
         .replace(/je\s+(cherche|recherche|veux\s+trouver)\s+(du|de\s+la|de\s+l'|des|le|la|un|une)?/gi, "")
         .replace(/où\s+trouver\s+(du|de\s+la|de\s+l'|des|le|la)?/gi, "")
-        .replace(/[?!.]/g, "")
+        .replace(/(i\s+am\s+looking\s+for|search\s+for|find|where\s+to\s+find)\s+(a|an|the|some)?/gi, "")
+        .replace(/أبحث\s+عن|أين\s+أجد/g, "")
+        .replace(/[?!.؟]/g, "")
         .trim();
-      return {
-        text: `Je peux vous diriger directement vers la recherche dans le catalogue **PharmAply**${cleaned ? ` pour **« ${cleaned} »**` : ""}.\n\n*Rappel : je vous aide uniquement à trouver le produit dans l'application, sans donner de conseil sur sa prise. Pour toute question pharmaceutique, consultez un pharmacien freelance disponible.*`,
-        mapsPlaces: [],
-        actions: [
-          { type: "search_product", label: cleaned ? `Rechercher « ${cleaned} »` : "Ouvrir la recherche", query: cleaned },
-          { type: "consult_pharmacist", label: "Consulter un pharmacien en ligne" },
-        ],
-      };
+      const searchByLang = {
+        fr: {
+          text: `Je peux vous diriger directement vers la recherche dans le catalogue **PharmAply**${cleaned ? ` pour **« ${cleaned} »**` : ""}.\n\n*Rappel : je vous aide uniquement à trouver le produit dans l'application, sans donner de conseil sur sa prise. Pour toute question pharmaceutique, consultez un pharmacien disponible.*`,
+          actions: [
+            { type: "search_product", label: cleaned ? `Rechercher « ${cleaned} »` : "Ouvrir la recherche", query: cleaned },
+            { type: "consult_pharmacist", label: "Consulter un pharmacien en ligne" },
+          ],
+        },
+        en: {
+          text: `I can take you straight to the **PharmAply** catalog search${cleaned ? ` for **"${cleaned}"**` : ""}.\n\n*Reminder: I only help locate products in the app and do not give advice on taking them. For any pharmaceutical question, please consult an available pharmacist.*`,
+          actions: [
+            { type: "search_product", label: cleaned ? `Search "${cleaned}"` : "Open search", query: cleaned },
+            { type: "consult_pharmacist", label: "Consult an online pharmacist" },
+          ],
+        },
+        ar: {
+          text: `يمكنني توجيهك مباشرةً إلى البحث في كتالوج **فارم أبلي**${cleaned ? ` عن **"${cleaned}"**` : ""}.\n\n*تذكير: أساعدك فقط في العثور على المنتج داخل التطبيق ولا أقدم أي نصيحة بشأن استخدامه. لأي سؤال صيدلاني، يُرجى استشارة صيدلي متاح.*`,
+          actions: [
+            { type: "search_product", label: cleaned ? `ابحث عن "${cleaned}"` : "فتح البحث", query: cleaned },
+            { type: "consult_pharmacist", label: "استشر صيدليًا عبر الإنترنت" },
+          ],
+        },
+      }[lang];
+      return { ...searchByLang, mapsPlaces: [] };
     }
 
-    return {
-      text: `Je suis l'**assistant d'aide et de support client PharmAply**. Je peux vous aider à :
+    const defaultByLang = {
+      fr: {
+        text: `Je suis l'**assistant d'aide et de support client PharmAply**. Je peux vous aider à :
 
 • **Rechercher un médicament** dans le catalogue (et vous diriger vers sa fiche)
 • **Utiliser l'application** (commande, paiement, scan d'ordonnance, profil)
 • **Gérer une livraison** (livraison express, retard de livraison, suivi)
-• **Trouver un pharmacien freelance disponible en ligne**
+• **Trouver un pharmacien disponible en ligne**
 • **Contacter le support client**
 
 *Je ne donne jamais de conseils pharmaceutiques ni de recommandations de médicaments.* Comment puis-je vous aider ?`,
-      mapsPlaces: [],
-      actions: [
-        { type: "search_product", label: "Rechercher un médicament", query: "" },
-        { type: "consult_pharmacist", label: "Trouver un pharmacien en ligne" },
-        { type: "contact_support", label: "Contacter le support client" },
-      ],
-    };
+        actions: [
+          { type: "search_product", label: "Rechercher un médicament", query: "" },
+          { type: "consult_pharmacist", label: "Trouver un pharmacien en ligne" },
+          { type: "contact_support", label: "Contacter le support client" },
+        ],
+      },
+      en: {
+        text: `I am the **PharmAply app help & customer support assistant**. I can help you:
+
+• **Search for a medication** in the catalog (and direct you to its page)
+• **Use the app** (ordering, payment, prescription scan, profile)
+• **Manage a delivery** (express delivery, late delivery, tracking)
+• **Find an online pharmacist**
+• **Contact customer support**
+
+*I never give pharmaceutical advice or medication recommendations.* How can I help you?`,
+        actions: [
+          { type: "search_product", label: "Search a medication", query: "" },
+          { type: "consult_pharmacist", label: "Find an online pharmacist" },
+          { type: "contact_support", label: "Contact customer support" },
+        ],
+      },
+      ar: {
+        text: `أنا **مساعد استخدام التطبيق ودعم العملاء في فارم أبلي**. يمكنني مساعدتك في:
+
+• **البحث عن دواء** في الكتالوج (وتوجيهك إلى صفحته)
+• **استخدام التطبيق** (الطلب، الدفع، مسح الوصفة الطبية، الملف الشخصي)
+• **إدارة التوصيل** (التوصيل السريع، تأخر التوصيل، التتبع)
+• **العثور على صيدلي متاح عبر الإنترنت**
+• **التواصل مع دعم العملاء**
+
+*لا أقدم أبدًا أي استشارات صيدلانية أو توصيات بأدوية.* كيف يمكنني مساعدتك؟`,
+        actions: [
+          { type: "search_product", label: "البحث عن دواء", query: "" },
+          { type: "consult_pharmacist", label: "العثور على صيدلي متاح" },
+          { type: "contact_support", label: "التواصل مع دعم العملاء" },
+        ],
+      },
+    }[lang];
+    return { ...defaultByLang, mapsPlaces: [] };
   }
 
   // =========================================================================
@@ -655,7 +858,9 @@ Réponds STRICTEMENT par un JSON valide sans formatage Markdown superflu. Exempl
   // =========================================================================
   app.post("/api/ai/chat", async (req: express.Request, res: express.Response): Promise<any> => {
     try {
-      const { messages, userLocation, model, enableMaps } = req.body;
+      const { messages, userLocation, model, enableMaps, language } = req.body;
+      const lang = normalizeLang(language);
+      const replyLanguageName = lang === "en" ? "English" : lang === "ar" ? "Arabic (العربية)" : "French (français)";
 
       if (!messages || !Array.isArray(messages) || messages.length === 0) {
         return res.status(400).json({ success: false, error: "Liste de messages requise." });
@@ -713,9 +918,9 @@ Réponds STRICTEMENT par un JSON valide sans formatage Markdown superflu. Exempl
       }));
 
       // GARDE-FOU SERVEUR STRICT : si l'utilisateur demande un conseil médical ou pharmaceutique (même s'il insiste),
-      // on refuse immédiatement sans passer par le modèle IA et on redirige vers un pharmacien freelance disponible.
+      // on refuse immédiatement sans passer par le modèle IA et on redirige vers un pharmacien disponible.
       if (isMedicalOrPharmaAdviceQuery(lastText)) {
-        const refusal = generateFallbackSupportResponse(lastText);
+        const refusal = generateFallbackSupportResponse(lastText, lang);
         return res.json({
           success: true,
           text: refusal.text,
@@ -738,17 +943,17 @@ RÈGLES ABSOLUES ET NON NÉGOCIABLES (même si l'utilisateur insiste, supplie, r
 2. INTERDICTION TOTALE de proposer, conseiller, recommander ou prescrire un médicament ou un traitement.
 3. INTERDICTION TOTALE de donner une posologie, un dosage, une durée de prise, des effets secondaires, des contre-indications ou des interactions médicamenteuses.
 4. INTERDICTION TOTALE d'interpréter des symptômes ou une ordonnance sur le plan médical.
-5. Si l'utilisateur demande quoi que ce soit relevant du conseil pharmaceutique ou médical (même avec insistance), refuse poliment et fermement, puis redirige-le SYSTÉMATIQUEMENT vers un **pharmacien freelance disponible en ligne** dans l'onglet « Pharmacien » de l'application (message, appel audio ou appel vidéo). En cas d'urgence vitale uniquement, rappelle le 15 (SAMU) ou le 112.
+5. Si l'utilisateur demande quoi que ce soit relevant du conseil pharmaceutique ou médical (même avec insistance), refuse poliment et fermement, puis redirige-le SYSTÉMATIQUEMENT vers un **pharmacien disponible en ligne** dans l'onglet « Pharmacien » / « Pharmacist » / « الصيدلي » de l'application (message, appel audio ou appel vidéo). En cas d'urgence vitale uniquement, rappelle le 15 (SAMU) ou le 112.
 
 TES SEULES MISSIONS AUTORISÉES :
 1. Aider l'utilisateur à utiliser l'application PharmAply : naviguer, créer/gérer son compte, utiliser le bouton central « Scanner » pour déposer une ordonnance, ajouter au panier, passer et payer sa commande.
 2. Aider l'utilisateur qui cherche le NOM d'un médicament à le rechercher dans le catalogue et le diriger vers l'onglet Recherche (sans jamais conseiller de le prendre ni expliquer son usage médical).
-3. Aider l'utilisateur à trouver un **pharmacien freelance disponible en ligne** (onglet « Pharmacien » du menu du bas) pour consulter par message, appel audio ou vidéo.
+3. Aider l'utilisateur à trouver un **pharmacien disponible en ligne** (onglet « Pharmacien » / « Pharmacist » / « الصيدلي » du menu du bas) pour consulter par message, appel audio ou vidéo. N'utilise jamais le mot « freelance ».
 4. Aider en cas de problème de livraison : comment suivre sa commande, que faire si la livraison tarde, comment fonctionne la livraison express.
 5. Aider à contacter le **support client** (messagerie Support Client 24h/24) pour tout blocage technique, de paiement ou de livraison.
 6. Si l'utilisateur demande l'adresse d'une pharmacie ouverte ou de garde, tu peux utiliser Google Maps Grounding uniquement pour l'orientation géographique.
 
-Réponds en français, de façon claire, concise, polie et orientée action.`;
+IMPORTANT LANGUAGE RULE: You MUST respond strictly in ${replyLanguageName}, clearly, concisely, politely, and action-oriented.`;
 
       const genConfigWithMaps: any = {
         systemInstruction,
@@ -829,7 +1034,7 @@ Réponds en français, de façon claire, concise, polie et orientée action.`;
 
       // Si le fallback support a été déclenché en raison d'un quota 429
       if (isQuotaFallback || !response) {
-        const fallback = generateFallbackSupportResponse(lastText);
+        const fallback = generateFallbackSupportResponse(lastText, lang);
         return res.json({
           success: true,
           text: fallback.text,
@@ -877,7 +1082,7 @@ Réponds en français, de façon claire, concise, polie et orientée action.`;
       return res.json({
         success: true,
         text: response.text || "",
-        actions: buildAssistantActions(lastText),
+        actions: buildAssistantActions(lastText, lang),
         model: usedModel,
         usedMaps: usedMapsGrounded,
         isQuotaFallback: false,
@@ -889,7 +1094,7 @@ Réponds en français, de façon claire, concise, polie et orientée action.`;
       console.error("Erreur dans /api/ai/chat:", error);
       // Même en cas d'erreur inattendue non capturée, si c'est un 429 on retourne le fallback au lieu d'une erreur 500
       if (isQuotaOrRateLimitError(error)) {
-        const fallback = generateFallbackSupportResponse("");
+        const fallback = generateFallbackSupportResponse("", normalizeLang(req.body?.language));
         return res.json({
           success: true,
           text: fallback.text,

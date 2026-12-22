@@ -2,9 +2,10 @@ import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { ArrowLeft, Store, FileText, CheckCircle, Upload } from 'lucide-react';
 import { auth, db, storage } from '../../lib/firebase';
-import { createUserWithEmailAndPassword, signInWithEmailAndPassword } from '../../lib/firebase';
-import { doc, setDoc, serverTimestamp, addDoc, collection } from '../../lib/firebase';
+import { createUserWithEmailAndPassword, signOut } from '../../lib/firebase';
+import { doc, getDoc, setDoc, serverTimestamp, addDoc, collection } from '../../lib/firebase';
 import { ref, uploadBytesResumable, getDownloadURL } from '../../lib/firebase';
+import { useAuth } from '../../components/AuthProvider';
 import toast from 'react-hot-toast';
 import { useTranslation } from "react-i18next";
 import { PharmAplyLogo } from '../../components/common/PharmAplyLogo';
@@ -12,6 +13,7 @@ import { PharmAplyLogo } from '../../components/common/PharmAplyLogo';
 export function PharmacistRegistration() {
     const { t } = useTranslation();
   const navigate = useNavigate();
+  const { refreshUser } = useAuth();
   const [step, setStep] = useState(1);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
@@ -46,34 +48,40 @@ export function PharmacistRegistration() {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (loading) return;
     if (!files.operatingLicense || !files.taxpayerCard) {
-      setError('Please upload all required KYC documents.');
+      setError(t('auth_security.upload_kyc_required', 'Veuillez téléverser tous les documents KYC requis.'));
       return;
     }
 
     setLoading(true);
     setError('');
+    const normalizedEmail = formData.email.trim().toLowerCase();
 
     try {
-      let user;
-      try {
-        const userCredential = await createUserWithEmailAndPassword(auth, formData.email, formData.password);
-        user = userCredential.user;
-      } catch (authErr: any) {
-        if (authErr.code === 'auth/email-already-in-use' || authErr.message?.includes('email-already-in-use')) {
-          // Try to sign in instead to resume registration
-          try {
-            const signInCredential = await signInWithEmailAndPassword(auth, formData.email, formData.password);
-            user = signInCredential.user;
-          } catch (signInErr: any) {
-            throw new Error("This email is already registered, but password was incorrect. Please log in first.");
-          }
-        } else {
-          throw authErr;
+      const userCredential = await createUserWithEmailAndPassword(auth, normalizedEmail, formData.password);
+      const user = userCredential.user;
+
+      if (!user?.uid) {
+        throw new Error(t('auth_security.registration_failed', 'Impossible de créer le compte pour le moment.'));
+      }
+
+      // Security check: never overwrite an existing account with a different role
+      const existingSnap = await getDoc(doc(db, 'users', user.uid));
+      if (existingSnap.exists()) {
+        const existingRole = existingSnap.data()?.role;
+        if (existingRole && existingRole !== 'pharmacy') {
+          await signOut(auth);
+          throw new Error(
+            t(
+              'auth_security.email_used_other_role',
+              'Cette adresse e-mail est déjà liée à un autre compte. Utilisez une autre adresse e-mail pour créer ce compte.'
+            )
+          );
         }
       }
 
-      // Upload files sequentially (or Promise.all)
+      // Upload files sequentially
       let operatingLicenseUrl = '';
       let taxpayerCardUrl = '';
 
@@ -100,8 +108,9 @@ export function PharmacistRegistration() {
       }
 
       await setDoc(doc(db, 'users', user.uid), {
-        email: formData.email,
-        name: formData.ownerName,
+        uid: user.uid,
+        email: normalizedEmail,
+        name: formData.ownerName.trim(),
         role: 'pharmacy',
         status: 'pending_verification',
         createdAt: serverTimestamp()
@@ -109,10 +118,10 @@ export function PharmacistRegistration() {
 
       await setDoc(doc(db, 'pharmacies', user.uid), {
         ownerId: user.uid,
-        name: formData.pharmacyName,
-        address: formData.address,
-        phoneNumber: formData.phoneNumber,
-        registrationNumber: formData.registrationNumber,
+        name: formData.pharmacyName.trim(),
+        address: formData.address.trim(),
+        phoneNumber: formData.phoneNumber.trim(),
+        registrationNumber: formData.registrationNumber.trim(),
         operatingLicenseUrl: operatingLicenseUrl,
         taxpayerCardUrl: taxpayerCardUrl,
         status: 'pending_verification',
@@ -124,7 +133,7 @@ export function PharmacistRegistration() {
             userId: 'ADMIN',
             type: 'admin_alert',
             title: 'New Pharmacy Registration',
-            message: `${formData.pharmacyName} is awaiting approval.`,
+            message: `${formData.pharmacyName.trim()} is awaiting approval.`,
             isRead: false,
             relatedId: user.uid,
             createdAt: serverTimestamp()
@@ -133,13 +142,17 @@ export function PharmacistRegistration() {
           console.warn("Notification error (non-fatal)", e);
       }
 
-      toast.success("Pharmacy registered successfully!");
+      await refreshUser();
+      toast.success(t('auth_security.pharmacy_reg_success', 'Pharmacie inscrite avec succès !'));
       setStep(4); // Success step
     } catch (err: any) {
        console.error(err);
-       let errMsg = err.message || 'Failed to register. Please ensure you have set up Firebase storage.';
-       if (err.code === 'auth/email-already-in-use' || errMsg.includes('email-already-in-use')) {
-         errMsg = "This email is already registered. Please log in instead.";
+       let errMsg = err.message || t('auth_security.registration_failed', 'Impossible de créer le compte pour le moment.');
+       if (err.code === 'auth/email-already-in-use' || errMsg.includes('email-already-in-use') || errMsg.toLowerCase().includes('already registered')) {
+         errMsg = t(
+           'auth_security.email_already_exists',
+           'Cette adresse e-mail possède déjà un compte PharmAply. Veuillez utiliser une autre adresse e-mail ou vous connecter avec votre compte existant.'
+         );
        }
        setError(errMsg);
        toast.error(errMsg);
