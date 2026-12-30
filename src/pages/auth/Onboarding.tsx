@@ -74,6 +74,7 @@ export function Onboarding() {
   const { t, i18n } = useTranslation();
   const { user, role, loading: authLoading, refreshUser } = useAuth();
   const [step, setStep] = useState(0);
+  const [slideDirection, setSlideDirection] = useState<1 | -1>(1);
   const [loading, setLoading] = useState(false);
   const [errorText, setErrorText] = useState("");
   const [authMode, setAuthMode] = useState<"login" | "signup">("login");
@@ -84,6 +85,15 @@ export function Onboarding() {
   const [name, setName] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
+
+  // Preload all compressed onboarding images immediately so swiping feels instant
+  useEffect(() => {
+    ONBOARDING_SLIDES.forEach((slide) => {
+      const img = new Image();
+      img.decoding = "async";
+      img.src = slide.image;
+    });
+  }, []);
 
   useEffect(() => {
     if (!authLoading && user) {
@@ -105,7 +115,13 @@ export function Onboarding() {
   }, [step, authLoading, user, role]);
 
   const handleNext = () => {
+    setSlideDirection(1);
     if (step < 5) setStep(step + 1);
+  };
+
+  const handlePrevSlide = () => {
+    setSlideDirection(-1);
+    if (step > 2) setStep(step - 1);
   };
 
   const handleSkip = () => {
@@ -166,18 +182,6 @@ export function Onboarding() {
       if (authMode === "signup") {
         result = await createUserWithEmailAndPassword(auth, normalizedEmail, password);
         const userDocRef = doc(db, "users", result.user.uid);
-        const existingSnap = await getDoc(userDocRef);
-        if (existingSnap.exists()) {
-          await signOut(auth);
-          const msg = t(
-            "auth_security.email_already_exists",
-            "Cette adresse e-mail possède déjà un compte PharmAply. Veuillez utiliser une autre adresse e-mail ou vous connecter avec votre compte existant."
-          );
-          setErrorText(msg);
-          toast.error(msg);
-          setLoading(false);
-          return;
-        }
 
         const userData: Record<string, any> = {
           uid: result.user.uid,
@@ -189,6 +193,38 @@ export function Onboarding() {
 
         if (finalRole === "driver") {
           userData.status = "pending_verification";
+        }
+
+        if (result.requiresEmailConfirmation) {
+          try {
+            await setDoc(userDocRef, userData);
+          } catch (confirmWriteErr) {
+            console.warn("Deferred profile write until email confirmation:", confirmWriteErr);
+          }
+          toast.success(
+            t(
+              "auth_security.confirm_email_before_login",
+              "Compte créé ! Vérifiez votre boîte e-mail pour confirmer votre adresse, puis connectez-vous."
+            )
+          );
+          setAuthMode("login");
+          setPassword("");
+          setConfirmPassword("");
+          setLoading(false);
+          return;
+        }
+
+        const existingSnap = await getDoc(userDocRef);
+        if (existingSnap.exists()) {
+          await signOut(auth);
+          const msg = t(
+            "auth_security.email_already_exists",
+            "Cette adresse e-mail possède déjà un compte PharmAply. Veuillez utiliser une autre adresse e-mail ou vous connecter avec votre compte existant."
+          );
+          setErrorText(msg);
+          toast.error(msg);
+          setLoading(false);
+          return;
         }
 
         await setDoc(userDocRef, userData);
@@ -344,15 +380,28 @@ export function Onboarding() {
           </motion.div>
         )}
 
-        {/* Figma Onboarding Slides (Curved white bottom wave + pill dots + teal arrow button) */}
+        {/* Figma Onboarding Slides (Swipeable + curved white bottom wave + pill dots + teal arrow button) */}
         {step >= 2 && step < 5 && (
           <motion.div
             key={`slide-${activeSlide}`}
-            initial={{ opacity: 0, x: 24 }}
+            initial={{ opacity: 0.4, x: slideDirection * 60 }}
             animate={{ opacity: 1, x: 0 }}
-            exit={{ opacity: 0, x: -24 }}
-            transition={{ duration: 0.28 }}
-            className="absolute inset-0 z-10 flex flex-col bg-white dark:bg-[#062625]"
+            exit={{ opacity: 0.4, x: slideDirection * -60 }}
+            transition={{ type: "spring", stiffness: 320, damping: 32 }}
+            drag="x"
+            dragConstraints={{ left: 0, right: 0 }}
+            dragElastic={0.22}
+            onDragEnd={(_, info) => {
+              const isRtl = i18n.dir() === "rtl";
+              const swipedLeft = info.offset.x < -55 || info.velocity.x < -420;
+              const swipedRight = info.offset.x > 55 || info.velocity.x > 420;
+              if ((!isRtl && swipedLeft) || (isRtl && swipedRight)) {
+                handleNext();
+              } else if ((!isRtl && swipedRight) || (isRtl && swipedLeft)) {
+                if (step > 2) handlePrevSlide();
+              }
+            }}
+            className="absolute inset-0 z-10 flex flex-col bg-white dark:bg-[#062625] touch-pan-y cursor-grab active:cursor-grabbing select-none"
           >
             {/* Top visual section */}
             <div
@@ -374,7 +423,10 @@ export function Onboarding() {
               <img
                 src={currentSlide.image}
                 alt={t(currentSlide.titleKey, currentSlide.titleFallback).replace("\n", " ")}
-                className={`w-full h-full ${
+                loading="eager"
+                decoding="async"
+                draggable={false}
+                className={`w-full h-full pointer-events-none select-none ${
                   activeSlide === 0 ? "object-cover object-top" : "object-cover object-center"
                 }`}
               />
@@ -383,7 +435,7 @@ export function Onboarding() {
               <svg
                 viewBox="0 0 390 46"
                 preserveAspectRatio="none"
-                className="absolute -bottom-px left-0 right-0 w-full h-11 block text-white dark:text-[#0A3D3B]"
+                className="absolute -bottom-px left-0 right-0 w-full h-11 block text-white dark:text-[#0A3D3B] pointer-events-none"
               >
                 <path
                   d="M0,38 Q195,-14 390,38 L390,46 L0,46 Z"
@@ -401,7 +453,10 @@ export function Onboarding() {
                     key={s.id}
                     type="button"
                     aria-label={t("onboarding.go_to_slide", { num: idx + 1, defaultValue: `Aller à l'écran ${idx + 1}` })}
-                    onClick={() => setStep(idx + 2)}
+                    onClick={() => {
+                      setSlideDirection(idx >= activeSlide ? 1 : -1);
+                      setStep(idx + 2);
+                    }}
                     className={`h-1.5 rounded-full transition-all duration-300 ${
                       idx === activeSlide
                         ? "w-6 bg-[#0E7673] dark:bg-[#38B794]"

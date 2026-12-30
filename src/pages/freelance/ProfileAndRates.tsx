@@ -3,6 +3,8 @@ import { useNavigate } from "react-router-dom";
 import {
   ArrowLeft,
   ArrowRight,
+  Camera,
+  Loader2,
   LogOut,
   MessageCircle,
   Phone,
@@ -13,15 +15,42 @@ import {
 import {
   auth,
   db,
+  storage,
   doc,
+  ref,
+  uploadBytesResumable,
+  getDownloadURL,
   serverTimestamp,
   signOut,
   updateDoc,
 } from "../../lib/firebase";
 import { useAuth } from "../../components/AuthProvider";
 import { UserAvatar } from "../../components/common/UserAvatar";
+import { updateUserProfileAndCascade } from "../../lib/userSync";
 import { useTranslation } from "react-i18next";
 import toast from "react-hot-toast";
+
+const compressPhotoToDataUrl = (file: File, maxSize = 360): Promise<string> =>
+  new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onerror = () => reject(new Error("read_failed"));
+    reader.onload = () => {
+      const img = new Image();
+      img.onerror = () => reject(new Error("img_failed"));
+      img.onload = () => {
+        const scale = Math.min(1, maxSize / Math.max(img.width, img.height));
+        const canvas = document.createElement("canvas");
+        canvas.width = Math.max(1, Math.round(img.width * scale));
+        canvas.height = Math.max(1, Math.round(img.height * scale));
+        const ctx = canvas.getContext("2d");
+        if (!ctx) return reject(new Error("canvas_failed"));
+        ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+        resolve(canvas.toDataURL("image/jpeg", 0.8));
+      };
+      img.src = String(reader.result);
+    };
+    reader.readAsDataURL(file);
+  });
 
 const SPECIALTY_KEYS = [
   { key: "specialties.general", fallback: "Conseil pharmaceutique général" },
@@ -41,6 +70,8 @@ export function FreelanceProfileAndRates() {
   const { t } = useTranslation();
   const { user, userData, refreshUser } = useAuth();
   const [saving, setSaving] = useState(false);
+  const [uploadingPhoto, setUploadingPhoto] = useState(false);
+  const [localPhotoPreview, setLocalPhotoPreview] = useState<string>("");
 
   const [form, setForm] = useState({
     name: "",
@@ -133,6 +164,51 @@ export function FreelanceProfileAndRates() {
     }
   };
 
+  const handlePhotoChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file || !user?.uid) return;
+    setUploadingPhoto(true);
+    try {
+      let url = "";
+      try {
+        const fileRef = ref(
+          storage,
+          `profiles/${user.uid}/avatar_${Date.now()}_${file.name}`
+        );
+        const snap = await uploadBytesResumable(fileRef, file);
+        url = await getDownloadURL(snap.ref);
+      } catch (storageErr) {
+        console.warn("Storage upload fallback to compressed image:", storageErr);
+        url = await compressPhotoToDataUrl(file);
+      }
+
+      if (!url) throw new Error("photo_empty");
+      setLocalPhotoPreview(url);
+      await updateUserProfileAndCascade(user.uid, {
+        photoURL: url,
+        photoUrl: url,
+      });
+      await updateDoc(doc(db, "users", user.uid), {
+        photoURL: url,
+        photoUrl: url,
+        avatar_url: url,
+        avatar: url,
+        updatedAt: serverTimestamp(),
+      });
+      refreshUser();
+      toast.success(
+        t("profile_page.photo_updated", "Photo de profil mise à jour")
+      );
+    } catch {
+      toast.error(
+        t("profile_page.profile_upload_failed", "Échec du téléchargement de la photo.")
+      );
+    } finally {
+      setUploadingPhoto(false);
+      e.target.value = "";
+    }
+  };
+
   const handleLogout = async () => {
     await signOut(auth);
     navigate("/", { replace: true });
@@ -164,16 +240,39 @@ export function FreelanceProfileAndRates() {
         onSubmit={handleSave}
         className="flex-1 overflow-y-auto px-4 sm:px-6 py-3 space-y-5 max-w-xl mx-auto w-full pb-28"
       >
-        {/* Profile Header Card */}
+        {/* Profile Header Card with editable photo */}
         <div className="bg-white dark:bg-[#0E2B28] border border-[#CFE4E3] dark:border-[#1B4A46] rounded-3xl p-4 flex items-center gap-4">
-          <UserAvatar
-            userId={user?.uid}
-            photoUrl={userData?.photoURL || user?.photoURL}
-            name={form.name || t("auth.pharmacist", "Pharmacien")}
-            sizeClassName="w-16 h-16"
-            textSizeClassName="text-xl"
-            className="border-2 border-[#38B794]/60"
-          />
+          <label className="relative shrink-0 cursor-pointer group">
+            <UserAvatar
+              userId={user?.uid}
+              photoUrl={
+                localPhotoPreview ||
+                userData?.photoURL ||
+                userData?.photoUrl ||
+                userData?.avatar_url ||
+                userData?.avatar ||
+                user?.photoURL
+              }
+              name={form.name || t("auth.pharmacist", "Pharmacien")}
+              sizeClassName="w-16 h-16"
+              textSizeClassName="text-xl"
+              className="border-2 border-[#38B794]/60"
+            />
+            <span className="absolute -bottom-1 -right-1 w-7 h-7 rounded-full bg-[#0E7673] dark:bg-[#8CE043] text-white dark:text-[#062625] border-2 border-white dark:border-[#0E2B28] flex items-center justify-center shadow-sm group-hover:scale-105 transition">
+              {uploadingPhoto ? (
+                <Loader2 size={12} className="animate-spin" />
+              ) : (
+                <Camera size={12} />
+              )}
+            </span>
+            <input
+              type="file"
+              accept="image/*"
+              className="hidden"
+              disabled={uploadingPhoto}
+              onChange={handlePhotoChange}
+            />
+          </label>
           <div className="min-w-0 flex-1">
             <div className="flex items-center gap-1.5">
               <p className="text-base font-extrabold text-[#0A3D3B] dark:text-white truncate">

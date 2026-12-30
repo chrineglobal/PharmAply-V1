@@ -13,6 +13,7 @@ import {
   FileText,
   CheckCircle,
   Upload,
+  Camera,
 } from "lucide-react";
 import {
   auth,
@@ -54,6 +55,30 @@ export function FreelanceRegistration() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [diplomaFile, setDiplomaFile] = useState<File | null>(null);
+  const [photoFile, setPhotoFile] = useState<File | null>(null);
+  const [photoPreview, setPhotoPreview] = useState<string>("");
+
+  const compressPhotoToDataUrl = (file: File, maxSize = 360): Promise<string> =>
+    new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onerror = () => reject(new Error("read_failed"));
+      reader.onload = () => {
+        const img = new Image();
+        img.onerror = () => reject(new Error("img_failed"));
+        img.onload = () => {
+          const scale = Math.min(1, maxSize / Math.max(img.width, img.height));
+          const canvas = document.createElement("canvas");
+          canvas.width = Math.max(1, Math.round(img.width * scale));
+          canvas.height = Math.max(1, Math.round(img.height * scale));
+          const ctx = canvas.getContext("2d");
+          if (!ctx) return reject(new Error("canvas_failed"));
+          ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+          resolve(canvas.toDataURL("image/jpeg", 0.8));
+        };
+        img.src = String(reader.result);
+      };
+      reader.readAsDataURL(file);
+    });
 
   const [formData, setFormData] = useState({
     fullName: "",
@@ -111,6 +136,54 @@ export function FreelanceRegistration() {
         );
       }
 
+      const cleanName = formData.fullName.trim();
+      const messageFee = Math.max(0, Number(formData.messageFee) || 0);
+      const callFee = Math.max(0, Number(formData.callFee) || 0);
+      const videoFee = Math.max(0, Number(formData.videoFee) || 0);
+
+      if (res.requiresEmailConfirmation) {
+        try {
+          await setDoc(doc(db, "users", user.uid), {
+            uid: user.uid,
+            email: normalizedEmail,
+            name: cleanName,
+            fullName: cleanName,
+            displayName: cleanName,
+            role: "freelance_pharmacist",
+            phone: formData.phone.trim(),
+            city: formData.city.trim(),
+            specialty: formData.specialty,
+            experienceYears: Number(formData.experienceYears) || 1,
+            orderLicenseNumber: formData.orderLicenseNumber.trim(),
+            bio: formData.bio.trim(),
+            languages: formData.languages,
+            messageFee,
+            callFee,
+            videoFee,
+            consultationFee: messageFee,
+            isOnline: true,
+            availabilityStatus: "available",
+            supportsMessage: true,
+            supportsAudio: true,
+            supportsVideo: true,
+            verified: Boolean(formData.orderLicenseNumber.trim()),
+            status: "active",
+            createdAt: serverTimestamp(),
+            updatedAt: serverTimestamp(),
+          });
+        } catch (confirmWriteErr) {
+          console.warn("Deferred profile write until email confirmation:", confirmWriteErr);
+        }
+        toast.success(
+          t(
+            "auth_security.confirm_email_before_login",
+            "Compte créé ! Vérifiez votre boîte e-mail pour confirmer votre adresse, puis connectez-vous."
+          )
+        );
+        navigate("/", { replace: true });
+        return;
+      }
+
       // Security check: never overwrite an existing account or change its role
       const existingSnap = await getDoc(doc(db, "users", user.uid));
       if (existingSnap.exists()) {
@@ -123,6 +196,23 @@ export function FreelanceRegistration() {
               "Cette adresse e-mail est déjà liée à un autre compte. Utilisez une autre adresse e-mail pour créer ce compte."
             )
           );
+        }
+      }
+
+      let avatarUrl = "";
+      if (photoFile) {
+        try {
+          const avatarRef = ref(
+            storage,
+            `profiles/${user.uid}/avatar_${Date.now()}_${photoFile.name}`
+          );
+          const snap = await uploadBytesResumable(avatarRef, photoFile);
+          avatarUrl = await getDownloadURL(snap.ref);
+        } catch (avatarErr) {
+          console.warn("Avatar storage upload fallback:", avatarErr);
+          try {
+            avatarUrl = await compressPhotoToDataUrl(photoFile);
+          } catch {}
         }
       }
 
@@ -140,17 +230,20 @@ export function FreelanceRegistration() {
         }
       }
 
-      const cleanName = formData.fullName.trim();
-      const messageFee = Math.max(0, Number(formData.messageFee) || 0);
-      const callFee = Math.max(0, Number(formData.callFee) || 0);
-      const videoFee = Math.max(0, Number(formData.videoFee) || 0);
-
       await setDoc(doc(db, "users", user.uid), {
         uid: user.uid,
         email: normalizedEmail,
         name: cleanName,
         fullName: cleanName,
         displayName: cleanName,
+        ...(avatarUrl
+          ? {
+              photoURL: avatarUrl,
+              photoUrl: avatarUrl,
+              avatar_url: avatarUrl,
+              avatar: avatarUrl,
+            }
+          : {}),
         role: "freelance_pharmacist",
         phone: formData.phone.trim(),
         city: formData.city.trim(),
@@ -262,6 +355,42 @@ export function FreelanceRegistration() {
               <User size={16} className="text-[#0E7673] dark:text-[#38B794]" />
               <span>{t("pharmacist_reg.step_1_title", "1. Vos informations de compte")}</span>
             </h2>
+
+            {/* Optional profile photo */}
+            <div className="flex justify-center pt-1">
+              <label className="relative cursor-pointer group">
+                <div className="w-20 h-20 rounded-full bg-[#E7F1F1] dark:bg-[#062625] border-2 border-dashed border-[#6EADAB] dark:border-[#38B794]/60 overflow-hidden flex items-center justify-center">
+                  {photoPreview ? (
+                    <img
+                      src={photoPreview}
+                      alt=""
+                      className="w-full h-full object-cover"
+                    />
+                  ) : (
+                    <User size={28} className="text-[#6EADAB]" />
+                  )}
+                </div>
+                <span className="absolute -bottom-1 -right-1 w-7 h-7 rounded-full bg-[#0E7673] text-white border-2 border-white dark:border-[#0A3D3B] flex items-center justify-center shadow-sm">
+                  <Camera size={13} />
+                </span>
+                <input
+                  type="file"
+                  accept="image/*"
+                  className="hidden"
+                  onChange={async (e) => {
+                    const file = e.target.files?.[0];
+                    if (!file) return;
+                    setPhotoFile(file);
+                    try {
+                      const preview = await compressPhotoToDataUrl(file);
+                      setPhotoPreview(preview);
+                    } catch {
+                      setPhotoPreview(URL.createObjectURL(file));
+                    }
+                  }}
+                />
+              </label>
+            </div>
 
             <div>
               <label className="block text-[11px] font-bold text-[#5C807F] dark:text-[#9FC8C7] mb-1 ml-1">

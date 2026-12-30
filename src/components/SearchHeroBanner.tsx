@@ -11,7 +11,6 @@ import {
 import { useTranslation } from "react-i18next";
 import { getCategoryIcon } from "../lib/icons";
 import { PatientSearchBar } from "./PatientSearchBar";
-import { ThreeStepBar } from "./patient/ThreeStepBar";
 import { useCart } from "./CartProvider";
 
 import heroCharacterCutout from "../assets/images/hero_character_cutout.png";
@@ -353,15 +352,7 @@ export function SearchHeroBanner({
         </button>
       </div>
 
-      {/* 6. Rappel discret du parcours 3 clics */}
-      <ThreeStepBar
-        activeStep={activeOrder ? 3 : cartCount > 0 ? 2 : 1}
-        orderId={activeOrder?.id}
-        cartCount={cartCount}
-        variant="compact"
-      />
-
-      {/* 7. Médicaments disponibles avec commande en 1 clic */}
+      {/* 6. Médicaments disponibles avec commande en 1 clic */}
       <div id="hero-general-products-section">
         <div className="flex items-center justify-between mb-2.5 px-0.5">
           <h3 className="font-bold text-[#0A3D3B] dark:text-white text-base tracking-tight">

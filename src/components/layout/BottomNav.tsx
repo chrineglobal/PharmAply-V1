@@ -28,8 +28,8 @@ export function BottomNav({ role }: BottomNavProps) {
 
   const deliveryLinks = [
     { to: "/delivery", icon: Home, label: t('nav.home', 'Accueil') },
+    { to: "/delivery/deliveries", icon: MapPin, label: t('nav.deliveries', 'Livraison') },
     { to: "/delivery/history", icon: History, label: t('nav.history', 'Historique') },
-    { to: "/delivery/deliveries", icon: MapPin, label: t('nav.deliveries', 'Livraisons') },
     { to: "/delivery/profile", icon: User, label: t('nav.profile', 'Profil') },
   ];
 
@@ -58,8 +58,17 @@ export function BottomNav({ role }: BottomNavProps) {
       ? deliveryLinks
       : adminLinks;
 
+  const isDeliveryDock = role === "delivery";
+
   return (
-    <div className="h-[4.5rem] bg-white/95 dark:bg-[#0A3D3B]/95 backdrop-blur-xl border-t border-[#CFE4E3] dark:border-[#145250] flex items-center justify-around px-2 sm:px-6 z-40 pb-[env(safe-area-inset-bottom)] transition-colors shrink-0 shadow-sm relative">
+    <div
+      className={cn(
+        "h-[4.5rem] backdrop-blur-xl border-t flex items-center justify-around px-2 sm:px-6 z-40 pb-[env(safe-area-inset-bottom)] transition-colors shrink-0 relative",
+        isDeliveryDock
+          ? "bg-white/95 dark:bg-[#13201F]/95 border-[#DCE7E5] dark:border-white/10 shadow-[0_-6px_24px_rgba(0,0,0,0.08)] dark:shadow-[0_-8px_28px_rgba(0,0,0,0.45)]"
+          : "bg-white/95 dark:bg-[#0A3D3B]/95 border-[#CFE4E3] dark:border-[#145250] shadow-sm"
+      )}
+    >
       {links.map((link) => {
         const Icon = link.icon;
         const isCenter = (link as any).isCenter;
@@ -81,6 +90,43 @@ export function BottomNav({ role }: BottomNavProps) {
               <span className="font-headline text-[10px] font-bold text-[#0E7673] dark:text-[#38B794] mt-6 transition-colors">
                 {link.label}
               </span>
+            </NavLink>
+          );
+        }
+
+        if (isDeliveryDock) {
+          return (
+            <NavLink
+              key={link.to}
+              to={link.to}
+              end={link.to === "/delivery"}
+              aria-label={link.label}
+              className="group relative flex flex-col items-center justify-center min-w-[56px] h-full transition-all duration-200"
+            >
+              {({ isActive }) => (
+                <>
+                  <div
+                    className={cn(
+                      "w-11 h-11 rounded-full flex items-center justify-center transition-all duration-200",
+                      isActive
+                        ? "bg-[#38B794] text-[#062625] shadow-[0_4px_14px_rgba(56,183,148,0.45)]"
+                        : "bg-[#EEF4F3] dark:bg-white/10 text-[#5C807F] dark:text-[#CFE4E3] group-hover:bg-[#E0ECEA] dark:group-hover:bg-white/15"
+                    )}
+                  >
+                    <Icon size={20} strokeWidth={isActive ? 2.5 : 2} />
+                  </div>
+                  <span
+                    className={cn(
+                      "text-[10px] mt-0.5 leading-none whitespace-nowrap",
+                      isActive
+                        ? "font-bold text-[#0E7673] dark:text-[#38B794]"
+                        : "font-medium text-[#5C807F] dark:text-[#9FC8C7]"
+                    )}
+                  >
+                    {link.label}
+                  </span>
+                </>
+              )}
             </NavLink>
           );
         }

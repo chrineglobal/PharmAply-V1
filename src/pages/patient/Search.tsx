@@ -10,7 +10,6 @@ import toast from 'react-hot-toast';
 import { ProductCard } from '../../components/ProductCard';
 import { getCategoryIcon } from '../../lib/icons';
 import { StepMedicationSearchModal } from '../../components/patient/StepMedicationSearchModal';
-import { ThreeStepBar } from '../../components/patient/ThreeStepBar';
 import { formatCurrency } from '../../lib/utils';
 import searchMeds3d from '../../assets/images/search_meds_3d_1797869969670.jpg';
 
@@ -341,8 +340,6 @@ export function PatientSearch() {
             <Sparkles size={17} />
           </button>
         </div>
-
-        <ThreeStepBar activeStep={1} cartCount={cartCount} variant="compact" />
       </div>
 
       <div className={`flex-1 overflow-y-auto px-4 sm:px-5 py-4 space-y-5 ${cartCount > 0 ? 'pb-36' : 'pb-24'}`}>

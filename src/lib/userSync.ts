@@ -21,6 +21,24 @@ const profileCache: Record<string, UserProfileData> = {};
 const profileListeners: Record<string, Set<(profile: UserProfileData) => void>> = {};
 const activeUnsubscribes: Record<string, () => void> = {};
 
+export function clearUserSyncCache() {
+  Object.keys(activeUnsubscribes).forEach((id) => {
+    try {
+      activeUnsubscribes[id]();
+    } catch {}
+    delete activeUnsubscribes[id];
+  });
+  Object.keys(profileCache).forEach((id) => {
+    delete profileCache[id];
+  });
+}
+
+if (typeof window !== 'undefined') {
+  window.addEventListener('pharmaply_auth_cleared', () => {
+    clearUserSyncCache();
+  });
+}
+
 /**
  * Subscribe to a user document in Firestore to receive real-time name and photo updates.
  */
@@ -46,7 +64,7 @@ export function subscribeToUserProfile(userId: string, callback?: (p: UserProfil
         if (docSnap.exists()) {
           const data = docSnap.data();
           const resolvedName = data.name || data.fullName || data.displayName || data.profileDetails?.fullName || 'Client';
-          const resolvedPhoto = data.photoURL || data.photoUrl || data.avatar_url || data.avatar || '';
+          const resolvedPhoto = data.photoURL || data.photoUrl || data.avatar_url || data.avatar || data.profilePhoto || data.imageUrl || '';
           
           const profile: UserProfileData = {
             id: userId,

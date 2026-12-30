@@ -87,6 +87,8 @@ export const onAuthStateChanged = (authObj: any, cb: (user: any) => void) => {
     if (session?.user) {
       if (activeCacheUid && activeCacheUid !== session.user.id) {
         clearUserLocalCaches(activeCacheUid);
+        try { localStorage.removeItem('impersonation_state'); } catch (e) {}
+        try { window.dispatchEvent(new CustomEvent('pharmaply_auth_cleared')); } catch (e) {}
       }
       activeCacheUid = session.user.id;
       auth.currentUser = {
@@ -101,6 +103,8 @@ export const onAuthStateChanged = (authObj: any, cb: (user: any) => void) => {
       if (activeCacheUid) {
         clearUserLocalCaches(activeCacheUid);
       }
+      try { localStorage.removeItem('impersonation_state'); } catch (e) {}
+      try { window.dispatchEvent(new CustomEvent('pharmaply_auth_cleared')); } catch (e) {}
       activeCacheUid = null;
       auth.currentUser = null;
       cb(null);
@@ -155,8 +159,10 @@ export const signInWithEmailAndPassword = async (authObj: any, email: string, pa
   if (activeCacheUid && activeCacheUid !== data.user.id) {
     clearUserLocalCaches(activeCacheUid);
   }
-  // Remove any legacy unscoped caches on login to prevent cross-account leakage
+  // Remove any legacy unscoped caches, impersonation state, and in-memory profile caches on login
   clearUserLocalCaches();
+  try { localStorage.removeItem('impersonation_state'); } catch (e) {}
+  try { window.dispatchEvent(new CustomEvent('pharmaply_auth_cleared')); } catch (e) {}
   activeCacheUid = data.user.id;
   auth.currentUser = {
     uid: data.user.id,
@@ -170,6 +176,21 @@ export const signInWithEmailAndPassword = async (authObj: any, email: string, pa
 
 export const createUserWithEmailAndPassword = async (authObj: any, email: string, pass: string) => {
   const normalizedEmail = (email || '').trim().toLowerCase();
+
+  // Safety: never call signUp while another account's session is still active
+  try {
+    const { data: existingSessionData } = await supabase.auth.getSession();
+    if (existingSessionData?.session?.user) {
+      await supabase.auth.signOut();
+    }
+  } catch (e) {}
+  clearUserLocalCaches();
+  try {
+    localStorage.removeItem('impersonation_state');
+  } catch (e) {}
+  activeCacheUid = null;
+  auth.currentUser = null;
+
   const { data, error } = await supabase.auth.signUp({ email: normalizedEmail, password: pass });
   if (error) {
     const err: any = new Error(error.message);
@@ -190,23 +211,38 @@ export const createUserWithEmailAndPassword = async (authObj: any, email: string
     err.code = 'auth/operation-not-allowed';
     throw err;
   }
-  // Isolate the new session from any prior user cache on this device
-  clearUserLocalCaches();
-  activeCacheUid = data.user.id;
-  auth.currentUser = {
-    uid: data.user.id,
-    email: data.user.email,
-    emailVerified: data.user.email_confirmed_at != null,
-    displayName: data.user.user_metadata?.displayName,
-    photoURL: data.user.user_metadata?.photoURL,
+
+  // Only treat the user as signed in if Supabase actually issued a session.
+  // When email confirmation is required, data.session is null.
+  const hasSession = Boolean(data.session?.user && data.session.user.id === data.user.id);
+  if (hasSession) {
+    activeCacheUid = data.user.id;
+    auth.currentUser = {
+      uid: data.user.id,
+      email: data.user.email,
+      emailVerified: data.user.email_confirmed_at != null,
+      displayName: data.user.user_metadata?.displayName,
+      photoURL: data.user.user_metadata?.photoURL,
+    };
+  } else {
+    activeCacheUid = null;
+    auth.currentUser = null;
+  }
+
+  return {
+    user: { uid: data.user.id, email: data.user.email },
+    session: data.session || null,
+    requiresEmailConfirmation: !hasSession,
   };
-  return { user: { uid: data.user.id, email: data.user.email } };
 };
 
 export const signOut = async (authObj: any) => {
   clearUserLocalCaches();
   try {
     localStorage.removeItem('impersonation_state');
+  } catch (e) {}
+  try {
+    window.dispatchEvent(new CustomEvent('pharmaply_auth_cleared'));
   } catch (e) {}
   activeCacheUid = null;
   auth.currentUser = null;
@@ -675,30 +711,47 @@ const dispatchLocalSync = (table: string) => {
 };
 
 export const getDoc = async (docRef: any) => {
+  let remoteSucceeded = false;
   try {
     const { data, error } = await supabase.from(docRef.table).select('*').eq('id', docRef.id).maybeSingle();
-    if (data) {
-      const parsed = parseRecordData(docRef.table, data);
-      const localStore = getLocalStore(docRef.table);
-      const localData = localStore[docRef.id];
-      const combined = localData ? { ...parsed, ...localData } : parsed;
+    if (!error) {
+      remoteSucceeded = true;
+      if (data) {
+        const parsed = parseRecordData(docRef.table, data);
+        // Remote Supabase data is authoritative — never let stale local cache override role/account fields
+        const localStore = getLocalStore(docRef.table);
+        const localData = localStore[docRef.id];
+        const combined = docRef.table === 'users'
+          ? parsed
+          : (localData ? { ...localData, ...parsed } : parsed);
+        setLocalStoreItem(docRef.table, docRef.id, combined);
+        return {
+          id: docRef.id,
+          exists: () => true,
+          data: () => combined
+        };
+      }
+      // Remote explicitly confirmed document does not exist
+      deleteLocalStoreItem(docRef.table, docRef.id);
       return {
         id: docRef.id,
-        exists: () => true,
-        data: () => combined
+        exists: () => false,
+        data: () => undefined
       };
     }
   } catch (e) {}
 
-  // Fallback to local store
-  const localStore = getLocalStore(docRef.table);
-  const localData = localStore[docRef.id];
-  if (localData) {
-    return {
-      id: docRef.id,
-      exists: () => true,
-      data: () => localData
-    };
+  // Offline/network fallback ONLY when Supabase query failed
+  if (!remoteSucceeded) {
+    const localStore = getLocalStore(docRef.table);
+    const localData = localStore[docRef.id];
+    if (localData) {
+      return {
+        id: docRef.id,
+        exists: () => true,
+        data: () => localData
+      };
+    }
   }
 
   return {
@@ -716,15 +769,30 @@ export const setDoc = async (docRef: any, documentData: any, options: { merge?: 
       finalData = { ...existing.data(), ...documentData };
     }
   }
-  setLocalStoreItem(docRef.table, docRef.id, finalData);
-  dispatchLocalSync(docRef.table);
 
+  let remoteError: any = null;
   try {
     const payload = toDatabaseRecord(docRef.table, docRef.id, finalData);
-    await supabase.from(docRef.table).upsert(payload as any);
+    const { error } = await supabase.from(docRef.table).upsert(payload as any);
+    if (error) {
+      remoteError = error;
+      console.warn(`[Supabase setDoc error in ${docRef.table}]`, error.message);
+    }
   } catch (e) {
+    remoteError = e;
     console.warn(`[Supabase setDoc sync fallback] Saved locally in ${docRef.table}:`, e);
   }
+
+  // For critical account records (users), do not silently pretend write succeeded when DB rejected it
+  if (remoteError && docRef.table === 'users' && supabaseUrl !== 'https://placeholder.supabase.co') {
+    const errMsg = String(remoteError?.message || remoteError || '');
+    if (errMsg.toLowerCase().includes('row-level security') || errMsg.toLowerCase().includes('unauthorized') || errMsg.toLowerCase().includes('permission denied')) {
+      throw new Error(errMsg);
+    }
+  }
+
+  setLocalStoreItem(docRef.table, docRef.id, finalData);
+  dispatchLocalSync(docRef.table);
 };
 
 export const updateDoc = async (docRef: any, documentData: any) => {
@@ -738,18 +806,28 @@ export const updateDoc = async (docRef: any, documentData: any) => {
       finalData = { ...localStore[docRef.id], ...documentData };
     }
   }
-  setLocalStoreItem(docRef.table, docRef.id, finalData);
-  dispatchLocalSync(docRef.table);
 
   try {
     const payload = toDatabaseRecord(docRef.table, docRef.id, finalData);
     const { data: updated, error } = await supabase.from(docRef.table).update(payload as any).eq('id', docRef.id).select('id');
     if (error || !updated || updated.length === 0) {
-      await supabase.from(docRef.table).upsert(payload as any);
+      const { error: upsertErr } = await supabase.from(docRef.table).upsert(payload as any);
+      if (upsertErr && docRef.table === 'users' && supabaseUrl !== 'https://placeholder.supabase.co') {
+        const msg = String(upsertErr.message || '');
+        if (msg.toLowerCase().includes('row-level security') || msg.toLowerCase().includes('unauthorized') || msg.toLowerCase().includes('permission denied')) {
+          throw new Error(msg);
+        }
+      }
     }
-  } catch (e) {
+  } catch (e: any) {
+    if (docRef.table === 'users' && e?.message && (e.message.toLowerCase().includes('row-level security') || e.message.toLowerCase().includes('unauthorized'))) {
+      throw e;
+    }
     console.warn(`[Supabase updateDoc sync fallback] Updated locally in ${docRef.table}:`, e);
   }
+
+  setLocalStoreItem(docRef.table, docRef.id, finalData);
+  dispatchLocalSync(docRef.table);
 };
 
 export const deleteDoc = async (docRef: any) => {
@@ -866,12 +944,11 @@ export const getDocs = async (queryRef: any) => {
     console.warn(`Supabase getDocs error for ${table}:`, e);
   }
 
-  // Merge remote docs with local cache
+  // Merge remote docs with local cache — remote always wins over stale local cache
   const localStore = getLocalStore(table);
   const docsMap = new Map<string, any>();
 
-  // If remote returned items, add them first
-  if (fetchSucceeded && remoteData.length > 0) {
+  if (fetchSucceeded) {
     remoteData.forEach((d: any) => {
       const parsed = parseRecordData(table, d);
       docsMap.set(d.id, {
@@ -882,58 +959,61 @@ export const getDocs = async (queryRef: any) => {
     });
   }
 
-  // Merge local items
-  Object.keys(localStore).forEach((id) => {
-    const item = localStore[id];
-    if (!item) return;
+  // Only merge local items when offline/fetch failed, or for unsynced local-only rows on non-users tables
+  if (!fetchSucceeded || table !== 'users') {
+    Object.keys(localStore).forEach((id) => {
+      const item = localStore[id];
+      if (!item) return;
 
-    // Check if matches where constraints
-    let matches = true;
-    if (queryRef.constraints) {
-      for (const c of queryRef.constraints) {
-        if (c.type === 'where') {
-          let val = item[c.field];
-          if (val === undefined && table === 'orders') {
-            if (c.field === 'deliveryMethod') val = item.delivery_method || item.delivery_mode;
-            else if (c.field === 'delivery_method') val = item.deliveryMethod || item.delivery_mode;
-            else if (c.field === 'driverId') val = item.driver_id;
-            else if (c.field === 'driver_id') val = item.driverId;
-            else if (c.field === 'patientId') val = item.patient_id;
-            else if (c.field === 'patient_id') val = item.patientId;
-            else if (c.field === 'pharmacyId') val = item.pharmacy_id;
-            else if (c.field === 'pharmacy_id') val = item.pharmacyId;
+      // Check if matches where constraints
+      let matches = true;
+      if (queryRef.constraints) {
+        for (const c of queryRef.constraints) {
+          if (c.type === 'where') {
+            let val = item[c.field];
+            if (val === undefined && table === 'orders') {
+              if (c.field === 'deliveryMethod') val = item.delivery_method || item.delivery_mode;
+              else if (c.field === 'delivery_method') val = item.deliveryMethod || item.delivery_mode;
+              else if (c.field === 'driverId') val = item.driver_id;
+              else if (c.field === 'driver_id') val = item.driverId;
+              else if (c.field === 'patientId') val = item.patient_id;
+              else if (c.field === 'patient_id') val = item.patientId;
+              else if (c.field === 'pharmacyId') val = item.pharmacy_id;
+              else if (c.field === 'pharmacy_id') val = item.pharmacyId;
+            }
+            if (val === undefined && table === 'drivers') {
+              if (c.field === 'isOnline') val = item.is_online;
+              else if (c.field === 'is_online') val = item.isOnline;
+            }
+            if (c.op === '==' && val != c.val) matches = false;
+            else if (c.op === 'in' && Array.isArray(c.val) && !c.val.includes(val)) matches = false;
+            else if (c.op === '!=' && val == c.val) matches = false;
+            else if (c.op === '>' && !(val > c.val)) matches = false;
+            else if (c.op === '<' && !(val < c.val)) matches = false;
           }
-          if (val === undefined && table === 'drivers') {
-            if (c.field === 'isOnline') val = item.is_online;
-            else if (c.field === 'is_online') val = item.isOnline;
-          }
-          if (c.op === '==' && val != c.val) matches = false;
-          else if (c.op === 'in' && Array.isArray(c.val) && !c.val.includes(val)) matches = false;
-          else if (c.op === '!=' && val == c.val) matches = false;
-          else if (c.op === '>' && !(val > c.val)) matches = false;
-          else if (c.op === '<' && !(val < c.val)) matches = false;
         }
       }
-    }
 
-    if (matches) {
-      if (docsMap.has(id)) {
-        const remoteItem = docsMap.get(id).data();
-        const merged = { ...remoteItem, ...item };
-        docsMap.set(id, {
-          id,
-          data: () => merged,
-          ref: { id }
-        });
-      } else {
-        docsMap.set(id, {
-          id,
-          data: () => item,
-          ref: { id }
-        });
+      if (matches) {
+        if (docsMap.has(id)) {
+          // Authoritative remote data ALWAYS overrides local cache
+          const remoteItem = docsMap.get(id).data();
+          const merged = { ...item, ...remoteItem };
+          docsMap.set(id, {
+            id,
+            data: () => merged,
+            ref: { id }
+          });
+        } else if (!fetchSucceeded) {
+          docsMap.set(id, {
+            id,
+            data: () => item,
+            ref: { id }
+          });
+        }
       }
-    }
-  });
+    });
+  }
 
   let docs = Array.from(docsMap.values());
 

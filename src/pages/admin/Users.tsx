@@ -172,6 +172,8 @@ export function AdminUsers({ type = 'all' }: { type?: 'vendors' | 'clients' | 'd
     // Redirection automatique vers le portail approprié selon le rôle
     if (targetRole === 'pharmacy' || targetRole === 'pharmacist') {
       navigate('/pharmacist');
+    } else if (targetRole === 'freelance_pharmacist') {
+      navigate('/freelance');
     } else if (targetRole === 'driver') {
       navigate('/delivery');
     } else if (targetRole === 'cashier') {
@@ -410,6 +412,7 @@ export function AdminUsers({ type = 'all' }: { type?: 'vendors' | 'clients' | 'd
                         <option value="all">{t('all_roles', 'All Roles')}</option>
                         <option value="patient">{t('role_patient', 'Patient')}</option>
                         <option value="pharmacy">{t('role_pharmacy', 'Pharmacy')}</option>
+                        <option value="freelance_pharmacist">{t('onboarding.role_pharmacist', 'Pharmacien (Consultation)')}</option>
                         <option value="driver">{t('role_driver', 'Driver')}</option>
                         <option value="admin">{t('role_admin', 'Admin')}</option>
                         <option value="cashier">{t('role_cashier', 'Cashier')}</option>
@@ -490,6 +493,7 @@ export function AdminUsers({ type = 'all' }: { type?: 'vendors' | 'clients' | 'd
                                    >
                                      <option value="patient">{t('role_patient', 'Patient')}</option>
                                      <option value="pharmacy">{t('role_pharmacy', 'Pharmacy')}</option>
+                                     <option value="freelance_pharmacist">{t('onboarding.role_pharmacist', 'Pharmacien (Consultation)')}</option>
                                      <option value="driver">{t('role_driver', 'Driver')}</option>
                                      <option value="admin">{t('role_admin', 'Admin')}</option>
                                      <option value="cashier">{t('role_cashier', 'Cashier')}</option>

@@ -182,7 +182,7 @@ export function PatientSearchBar({ onOpenStepSearch, className = "", variant = '
           autoComplete="off"
           autoCorrect="off"
           spellCheck="false"
-          className={`block w-full min-h-[54px] pr-12 py-3.5 border rounded-full leading-5 placeholder:text-[#5C807F] text-[#0A3D3B] dark:text-white focus:outline-none focus:border-[#0E7673] dark:focus:border-[#38B794] focus:ring-4 focus:ring-[#0E7673]/15 text-sm sm:text-[15px] font-medium transition-all shadow-sm cursor-text ${
+          className={`block w-full min-h-[54px] pr-12 py-3.5 border rounded-full leading-5 placeholder:text-[#5C807F] text-[#0A3D3B] dark:text-white focus:outline-none focus:border-[#0E7673] dark:focus:border-[#38B794] focus:ring-4 focus:ring-[#0E7673]/15 text-base sm:text-[15px] font-medium transition-all shadow-sm cursor-text ${
             variant === 'figma'
               ? 'pl-14 bg-[#EEF6F5] dark:bg-[#0A3D3B] border-[#CFE4E3] dark:border-[#145250]'
               : 'pl-12 sm:pl-14 bg-white dark:bg-[#0A3D3B] border-[#CFE4E3] dark:border-[#145250]'

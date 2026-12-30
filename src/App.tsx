@@ -54,6 +54,7 @@ import { DeliveryOrderDetails } from './pages/delivery/OrderDetails';
 import { DeliveryHistory } from './pages/delivery/History';
 import { DeliveryActive } from './pages/delivery/Active';
 import { DeliveryProfile } from './pages/delivery/Profile';
+import { DeliveryNotifications } from './pages/delivery/Notifications';
 
 import { AdminLayout } from './components/layout/AdminLayout';
 import { AdminLogin } from './pages/admin/Login';
@@ -189,6 +190,7 @@ export default function App() {
             <Route path="deliveries" element={<DeliveryActive />} />
             <Route path="order/:id" element={<DeliveryOrderDetails />} />
             <Route path="profile" element={<DeliveryProfile />} />
+            <Route path="notifications" element={<DeliveryNotifications />} />
             <Route path="messages" element={<Messages />} />
             <Route path="messages/:id" element={<Messages />} />
           </Route>

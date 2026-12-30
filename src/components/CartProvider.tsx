@@ -1,5 +1,6 @@
 import React, { createContext, useContext, useState, useEffect } from "react";
 import toast from "react-hot-toast";
+import { useAuth } from "./AuthProvider";
 
 export interface CartItem {
   id: string; // product id
@@ -25,22 +26,32 @@ interface CartContextType {
 const CartContext = createContext<CartContextType | null>(null);
 
 export function CartProvider({ children }: { children: React.ReactNode }) {
-  const [items, setItems] = useState<CartItem[]>(() => {
-    try {
-      const stored = localStorage.getItem("pharmaply_cart");
-      if (stored) {
-         const parsed = JSON.parse(stored);
-         return Array.isArray(parsed) ? parsed : [];
-      }
-      return [];
-    } catch {
-      return [];
-    }
-  });
+  const { user } = useAuth();
+  const storageKey = user?.uid ? `pharmaply_cart_${user.uid}` : "pharmaply_cart_guest";
+
+  const [items, setItems] = useState<CartItem[]>([]);
 
   useEffect(() => {
-    localStorage.setItem("pharmaply_cart", JSON.stringify(items));
-  }, [items]);
+    try {
+      const stored = localStorage.getItem(storageKey);
+      if (stored) {
+        const parsed = JSON.parse(stored);
+        setItems(Array.isArray(parsed) ? parsed : []);
+      } else {
+        setItems([]);
+      }
+      // Remove legacy global cart key to prevent cross-account leakage
+      localStorage.removeItem("pharmaply_cart");
+    } catch {
+      setItems([]);
+    }
+  }, [storageKey]);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(storageKey, JSON.stringify(items));
+    } catch {}
+  }, [items, storageKey]);
 
   const addToCart = (product: any, quantity = 1) => {
     const pName = product.name || product.nom_commercial || product.commercial_name || "Produit";

@@ -62,7 +62,7 @@ export function RoleLayout({ role }: RoleLayoutProps) {
 
   return (
     <div className={cn(
-       "flex-1 flex flex-col md:flex-row relative h-full overflow-hidden w-full",
+       "flex-1 flex flex-col md:flex-row relative h-full overflow-hidden w-full max-w-full",
        role === 'pharmacist' ? "bg-white dark:bg-[#0A3D3B]" : "bg-white dark:bg-[#062625]"
     )}>
       {/* Desktop Sidebar */}
@@ -74,14 +74,14 @@ export function RoleLayout({ role }: RoleLayoutProps) {
       
       {/* Main Content Area */}
       <div className={cn(
-         "flex-1 flex flex-col relative h-full overflow-hidden w-full mx-auto",
+         "flex-1 flex flex-col relative h-full overflow-hidden w-full max-w-full mx-auto",
          role === 'pharmacist' ? "bg-[#F5FAFA] dark:bg-[#062625] md:rounded-tl-3xl md:rounded-bl-3xl" : "md:max-w-7xl"
       )}>
         <OfflineIndicator />
         <div className="z-50 px-4 pt-2 pb-0 w-full">
            <DPMLAlertBanner />
         </div>
-        <div className="flex-1 overflow-x-hidden overflow-y-auto relative">
+        <div className="flex-1 overflow-x-hidden overflow-y-auto relative overscroll-x-none">
           <AnimatePresence mode="wait">
             <motion.div
               key={location.pathname}

@@ -7,11 +7,11 @@ import {
   Video,
   VideoOff,
   X,
-  User,
 } from "lucide-react";
 import { supabase, addDoc, collection, db, serverTimestamp } from "../../lib/firebase";
 import toast from "react-hot-toast";
 import { useTranslation } from "react-i18next";
+import { UserAvatar } from "../common/UserAvatar";
 
 export interface ConsultCallSession {
   roomId: string;
@@ -403,17 +403,14 @@ export function ConsultCallModal({ session, onClose }: ConsultCallModalProps) {
               {status === "ringing" && (
                 <div className="absolute inset-0 -m-3 rounded-full bg-[#38B794]/25 animate-ping" />
               )}
-              <div className="w-28 h-28 rounded-full border-4 border-[#38B794]/70 bg-[#0A3D3B] overflow-hidden flex items-center justify-center shadow-2xl">
-                {peerPhoto ? (
-                  <img
-                    src={peerPhoto}
-                    alt={peerName}
-                    className="w-full h-full object-cover"
-                  />
-                ) : (
-                  <User size={44} className="text-[#9FC8C7]" />
-                )}
-              </div>
+              <UserAvatar
+                userId={session.direction === "outgoing" ? session.calleeId : session.callerId}
+                photoUrl={peerPhoto}
+                name={peerName}
+                sizeClassName="w-28 h-28"
+                textSizeClassName="text-3xl"
+                className="border-4 border-[#38B794]/70 bg-[#0A3D3B] shadow-2xl"
+              />
             </div>
             <h2 className="text-xl font-extrabold tracking-tight">
               {peerName}

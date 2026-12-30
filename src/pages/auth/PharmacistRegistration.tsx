@@ -66,6 +66,29 @@ export function PharmacistRegistration() {
         throw new Error(t('auth_security.registration_failed', 'Impossible de créer le compte pour le moment.'));
       }
 
+      if (userCredential.requiresEmailConfirmation) {
+        try {
+          await setDoc(doc(db, 'users', user.uid), {
+            uid: user.uid,
+            email: normalizedEmail,
+            name: formData.ownerName.trim(),
+            role: 'pharmacy',
+            status: 'pending_verification',
+            createdAt: serverTimestamp()
+          });
+        } catch (confirmWriteErr) {
+          console.warn("Deferred pharmacy profile write until email confirmation:", confirmWriteErr);
+        }
+        toast.success(
+          t(
+            'auth_security.confirm_email_before_login',
+            'Compte créé ! Vérifiez votre boîte e-mail pour confirmer votre adresse, puis connectez-vous.'
+          )
+        );
+        navigate('/', { replace: true });
+        return;
+      }
+
       // Security check: never overwrite an existing account with a different role
       const existingSnap = await getDoc(doc(db, 'users', user.uid));
       if (existingSnap.exists()) {

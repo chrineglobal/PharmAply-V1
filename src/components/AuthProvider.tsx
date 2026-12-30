@@ -160,9 +160,14 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
             uData = userDoc.data();
             setActualRole(uData.role || null);
             setActualUserData(uData);
+          } else {
+            setActualRole(null);
+            setActualUserData(null);
           }
         } catch (e) {
           console.warn("Could not fetch user document during refresh", e);
+          setActualRole(null);
+          setActualUserData(null);
         }
 
         const currentUser = {
@@ -173,6 +178,14 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
           photoURL: data.session.user.user_metadata?.photoURL || uData?.photoURL || uData?.photoUrl || uData?.avatar_url || '',
         };
         setActualUser(currentUser);
+      } else {
+        setActualUser(null);
+        setActualRole(null);
+        setActualUserData(null);
+        setImpersonatedUser(null);
+        setImpersonatedRole(null);
+        setImpersonatedUserData(null);
+        localStorage.removeItem('impersonation_state');
       }
     } catch (e) {
       console.warn("Failed to refresh user session:", e);
@@ -211,8 +224,8 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     photoURL: rawActiveUser.photoURL || activeUserData?.photoURL || activeUserData?.photoUrl || activeUserData?.avatar_url || activeUserData?.avatar || '',
   } : null;
   
-  if (auth && activeUser) {
-     auth.currentUser = activeUser;
+  if (auth) {
+    auth.currentUser = activeUser || null;
   }
 
   return (

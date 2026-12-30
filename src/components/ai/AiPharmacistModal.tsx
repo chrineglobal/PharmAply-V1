@@ -4,10 +4,7 @@ import {
   HelpCircle, 
   X, 
   Send, 
-  MapPin, 
   Navigation, 
-  AlertTriangle, 
-  ShieldCheck, 
   RotateCcw, 
   ExternalLink,
   ChevronRight,
@@ -227,106 +224,78 @@ export function AiPharmacistModal({ isOpen, onClose, initialQuery }: AiPharmacis
   if (!isOpen) return null;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-0 sm:p-4 bg-[#062625]/70 backdrop-blur-sm animate-in fade-in duration-200">
-      <div 
-        className="w-full h-full sm:h-[85vh] sm:max-w-xl bg-white dark:bg-[#062625] sm:rounded-3xl shadow-2xl flex flex-col overflow-hidden border border-[#CFE4E3] dark:border-[#145250]"
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-0 sm:p-6 bg-[#062625]/60 backdrop-blur-sm animate-in fade-in duration-200">
+      <div
+        className="w-full h-full sm:h-[82vh] sm:max-w-lg bg-[#F7FAFA] dark:bg-[#051F1E] sm:rounded-[28px] shadow-2xl flex flex-col overflow-hidden border border-[#CFE4E3]/80 dark:border-[#145250]"
         role="dialog"
         aria-modal="true"
         aria-labelledby="ai-support-title"
       >
-        {/* Header */}
-        <div className="bg-[#0E7673] text-white px-4 py-3.5 sm:px-6 sm:py-4 shrink-0 flex items-center justify-between shadow-sm">
-          <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-full bg-white/15 flex items-center justify-center text-[#D7F1EA] ring-2 ring-white/25">
-              <HelpCircle className="w-5 h-5 text-[#D7F1EA]" />
+        {/* Clean, airy header — minimal text */}
+        <div className="bg-white dark:bg-[#0A3D3B] px-5 py-4 border-b border-[#E7F1F1] dark:border-[#145250] shrink-0 flex items-center justify-between gap-3">
+          <div className="flex items-center gap-3 min-w-0">
+            <div className="w-9 h-9 rounded-full bg-[#EBF8F4] dark:bg-[#0E4A47] flex items-center justify-center shrink-0">
+              <HelpCircle className="w-5 h-5 text-[#0E7673] dark:text-[#38B794]" />
             </div>
-            <div>
-              <h2 id="ai-support-title" className="font-bold text-base sm:text-lg tracking-tight leading-tight">
-                {t('ai_support.title', 'Aide & Support PharmAply')}
+            <div className="min-w-0">
+              <h2
+                id="ai-support-title"
+                className="font-bold text-[15px] text-[#0A3D3B] dark:text-white leading-tight truncate"
+              >
+                {t('ai_support.title', 'Aide PharmAply')}
               </h2>
-              <p className="text-xs text-[#D7F1EA] flex items-center gap-1.5 mt-0.5">
-                <ShieldCheck className="w-3.5 h-3.5 text-[#38B794]" />
-                {t('ai_support.subtitle', "Guide d'utilisation & orientation • Zéro conseil médical")}
+              <p className="text-[11px] text-[#5C807F] dark:text-[#9FC8C7] flex items-center gap-1.5 mt-0.5 truncate">
+                <span className="w-1.5 h-1.5 rounded-full bg-[#38B794] shrink-0" />
+                <span className="truncate">
+                  {t('ai_support.subtitle_short', 'Assistant application')}
+                </span>
               </p>
             </div>
           </div>
 
-          <div className="flex items-center gap-1.5">
+          <div className="flex items-center gap-1 shrink-0">
             <button
+              type="button"
               onClick={handleClearHistory}
               title={t('ai_support.new_chat', 'Nouvelle conversation')}
-              className="p-2 rounded-full text-white/80 hover:text-white hover:bg-white/15 transition"
+              aria-label={t('ai_support.new_chat', 'Nouvelle conversation')}
+              className="w-9 h-9 rounded-full text-[#5C807F] dark:text-[#9FC8C7] hover:text-[#0E7673] dark:hover:text-white hover:bg-[#E7F1F1] dark:hover:bg-[#145250] flex items-center justify-center transition"
             >
               <RotateCcw className="w-4 h-4" />
             </button>
             <button
+              type="button"
               onClick={onClose}
-              className="p-2 rounded-full text-white/80 hover:text-white hover:bg-white/15 transition"
               aria-label={t('ai_support.close', 'Fermer la fenêtre')}
+              className="w-9 h-9 rounded-full text-[#5C807F] dark:text-[#9FC8C7] hover:text-[#0A3D3B] dark:hover:text-white hover:bg-[#E7F1F1] dark:hover:bg-[#145250] flex items-center justify-center transition"
             >
               <X className="w-5 h-5" />
             </button>
           </div>
         </div>
 
-        {/* Strict disclaimer sub-bar */}
-        <div className="bg-[#EBF8F4] dark:bg-[#0A3D3B] border-b border-[#CFE4E3] dark:border-[#145250] px-3.5 py-2 flex items-center justify-between gap-2 text-[11px] text-[#0A3D3B] dark:text-[#E7F1F1] shrink-0">
-          <div className="flex items-center gap-1.5 min-w-0">
-            <AlertTriangle className="w-3.5 h-3.5 text-[#0E7673] dark:text-[#38B794] shrink-0" />
-            <span className="truncate">
-              {t('ai_support.banner_text', "Besoin d'un conseil médical ? Consultez un pharmacien en ligne.")}
-            </span>
-          </div>
-          <button
-            type="button"
-            onClick={() => handleActionClick({ type: 'consult_pharmacist', label: t('consult.title', 'Pharmaciens') })}
-            className="text-[11px] font-bold text-[#0E7673] dark:text-[#38B794] whitespace-nowrap hover:underline shrink-0"
-          >
-            {t('ai_support.banner_btn', 'Voir')}
-          </button>
-        </div>
-
-        {/* Message Thread */}
-        <div className="flex-1 overflow-y-auto p-4 sm:p-5 space-y-4 bg-[#E7F1F1]/40 dark:bg-[#062625]">
+        {/* Spacious Message Thread */}
+        <div className="flex-1 overflow-y-auto px-5 py-6 space-y-5 hide-scrollbar">
           {messages.map((msg) => (
             <div
               key={msg.id}
               className={`flex flex-col ${msg.role === 'user' ? 'items-end' : 'items-start'}`}
             >
-              <div className="flex items-center gap-1.5 mb-1 px-1">
-                {msg.role === 'model' ? (
-                  <span className="font-bold text-xs text-[#0E7673] dark:text-[#38B794] flex items-center gap-1">
-                    <HelpCircle className="w-3 h-3 text-[#38B794]" />
-                    {t('ai_support.sender_bot', 'Support PharmAply')}
-                  </span>
-                ) : (
-                  <span className="font-bold text-xs text-[#0A3D3B] dark:text-[#CFE4E3]">
-                    {t('ai_support.sender_user', 'Vous')}
-                  </span>
-                )}
-                <span className="text-[10px] text-[#6EADAB]">
-                  {msg.timestamp}
-                </span>
-              </div>
-
               <div
-                className={`max-w-[90%] sm:max-w-[85%] rounded-2xl p-3.5 sm:p-4 shadow-sm text-sm leading-relaxed ${
+                className={`max-w-[86%] rounded-2xl px-4 py-3.5 text-[13.5px] leading-relaxed ${
                   msg.role === 'user'
-                    ? 'bg-[#0E7673] text-white rounded-tr-none'
+                    ? 'bg-[#0E7673] text-white rounded-br-md shadow-xs'
                     : msg.isMedicalRedirect
-                    ? 'bg-[#F5FAFA] dark:bg-[#0E4A47] text-[#0A3D3B] dark:text-[#E7F1F1] border-2 border-[#0E7673]/50 rounded-tl-none'
+                    ? 'bg-[#EBF8F4] dark:bg-[#0E4A47] text-[#0A3D3B] dark:text-[#E7F1F1] border border-[#0E7673]/30 rounded-bl-md'
                     : msg.isError
-                    ? 'bg-[#FFF8EB] dark:bg-amber-950/30 text-[#0A3D3B] dark:text-[#E7F1F1] border border-amber-300 dark:border-amber-800/60 rounded-tl-none'
-                    : 'bg-white dark:bg-[#0A3D3B] text-[#0A3D3B] dark:text-[#E7F1F1] border border-[#CFE4E3] dark:border-[#145250] rounded-tl-none'
+                    ? 'bg-[#FFF8EB] dark:bg-amber-950/30 text-[#0A3D3B] dark:text-[#E7F1F1] border border-amber-200 dark:border-amber-800/60 rounded-bl-md'
+                    : 'bg-white dark:bg-[#0A3D3B] text-[#0A3D3B] dark:text-[#E7F1F1] border border-[#E7F1F1] dark:border-[#145250] rounded-bl-md shadow-[0_1px_2px_rgba(10,61,59,0.04)]'
                 }`}
               >
-                <div className="whitespace-pre-line space-y-1">
-                  {msg.text}
-                </div>
+                <div className="whitespace-pre-line">{msg.text}</div>
 
-                {/* Action buttons (Redirect to Freelance Pharmacist, Search, Orders, Support) */}
                 {msg.actions && msg.actions.length > 0 && (
-                  <div className="mt-3 pt-2.5 border-t border-[#CFE4E3]/70 dark:border-[#145250] flex flex-wrap gap-2">
+                  <div className="mt-3.5 flex flex-wrap gap-2">
                     {msg.actions.map((action, idx) => (
                       <button
                         key={idx}
@@ -334,8 +303,8 @@ export function AiPharmacistModal({ isOpen, onClose, initialQuery }: AiPharmacis
                         onClick={() => handleActionClick(action)}
                         className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full text-xs font-bold transition active:scale-95 ${
                           action.type === 'consult_pharmacist'
-                            ? 'bg-[#0E7673] hover:bg-[#0A5A58] text-white shadow-sm'
-                            : 'bg-[#E7F1F1] hover:bg-[#D7F1EA] text-[#0A3D3B] dark:bg-[#062625] dark:hover:bg-[#0E7673]/30 dark:text-[#D7F1EA] border border-[#CFE4E3] dark:border-[#145250]'
+                            ? 'bg-[#0E7673] hover:bg-[#0A5A58] text-white'
+                            : 'bg-[#F5FAFA] hover:bg-[#E7F1F1] text-[#0A3D3B] dark:bg-[#062625] dark:hover:bg-[#0E7673]/30 dark:text-[#D7F1EA] border border-[#CFE4E3] dark:border-[#145250]'
                         }`}
                       >
                         {renderActionIcon(action.type)}
@@ -346,11 +315,12 @@ export function AiPharmacistModal({ isOpen, onClose, initialQuery }: AiPharmacis
                 )}
 
                 {msg.isError && msg.retryText && (
-                  <div className="mt-3 pt-2 border-t border-amber-200 dark:border-amber-800/50 flex items-center justify-end">
+                  <div className="mt-3 flex justify-end">
                     <button
+                      type="button"
                       onClick={() => sendMessage(msg.retryText)}
                       disabled={isLoading}
-                      className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-[#0E7673] hover:bg-[#0A5A58] text-white text-xs font-bold shadow-sm transition active:scale-95 disabled:opacity-50"
+                      className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-[#0E7673] hover:bg-[#0A5A58] text-white text-xs font-bold transition active:scale-95 disabled:opacity-50"
                     >
                       <RefreshCw className="w-3.5 h-3.5" />
                       {t('common.retry', 'Réessayer')}
@@ -359,16 +329,16 @@ export function AiPharmacistModal({ isOpen, onClose, initialQuery }: AiPharmacis
                 )}
 
                 {msg.mapsPlaces && msg.mapsPlaces.length > 0 && (
-                  <div className="mt-4 pt-3 border-t border-[#CFE4E3] dark:border-[#145250] space-y-2">
-                    <div className="flex items-center gap-1.5 text-xs font-bold text-[#0E7673] dark:text-[#38B794]">
+                  <div className="mt-3.5 pt-3 border-t border-[#E7F1F1] dark:border-[#145250] space-y-2">
+                    <div className="flex items-center gap-1.5 text-[11px] font-bold text-[#0E7673] dark:text-[#38B794]">
                       <Navigation className="w-3.5 h-3.5" />
                       {t('ai_support.places_found', { count: msg.mapsPlaces.length, defaultValue: `Lieux trouvés (${msg.mapsPlaces.length})` })}
                     </div>
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 mt-2">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                       {msg.mapsPlaces.map((place, idx) => (
                         <div
                           key={idx}
-                          className="bg-[#F5FAFA] dark:bg-[#062625] border border-[#CFE4E3] dark:border-[#145250] rounded-2xl p-3 flex flex-col justify-between"
+                          className="bg-[#F5FAFA] dark:bg-[#062625] border border-[#E7F1F1] dark:border-[#145250] rounded-xl p-2.5 flex flex-col justify-between"
                         >
                           <div className="font-bold text-xs text-[#0A3D3B] dark:text-white truncate">
                             {place.title || t('auth.pharmacy', 'Pharmacie')}
@@ -378,7 +348,7 @@ export function AiPharmacistModal({ isOpen, onClose, initialQuery }: AiPharmacis
                               href={place.uri}
                               target="_blank"
                               rel="noopener noreferrer"
-                              className="mt-2 inline-flex items-center gap-1 text-[11px] font-bold text-[#0E7673] dark:text-[#38B794] hover:underline"
+                              className="mt-1.5 inline-flex items-center gap-1 text-[11px] font-bold text-[#0E7673] dark:text-[#38B794] hover:underline"
                             >
                               <span>{t('ai_support.open_maps', 'Voir sur Google Maps')}</span>
                               <ExternalLink className="w-3 h-3" />
@@ -390,20 +360,19 @@ export function AiPharmacistModal({ isOpen, onClose, initialQuery }: AiPharmacis
                   </div>
                 )}
               </div>
+
+              <span className="text-[10px] text-[#6EADAB] mt-1.5 px-1 tabular-nums">
+                {msg.timestamp}
+              </span>
             </div>
           ))}
 
           {isLoading && (
-            <div className="flex flex-col items-start">
-              <div className="bg-white dark:bg-[#0A3D3B] border border-[#CFE4E3] dark:border-[#145250] rounded-2xl rounded-tl-none p-3.5 shadow-sm flex items-center gap-2.5">
-                <div className="flex gap-1">
-                  <span className="w-2 h-2 rounded-full bg-[#0E7673] animate-bounce [animation-delay:-0.3s]" />
-                  <span className="w-2 h-2 rounded-full bg-[#38B794] animate-bounce [animation-delay:-0.15s]" />
-                  <span className="w-2 h-2 rounded-full bg-[#6EADAB] animate-bounce" />
-                </div>
-                <span className="text-xs text-[#0A3D3B] dark:text-[#CFE4E3]">
-                  {t('ai_support.loading', 'Recherche de la réponse...')}
-                </span>
+            <div className="flex items-start">
+              <div className="bg-white dark:bg-[#0A3D3B] border border-[#E7F1F1] dark:border-[#145250] rounded-2xl rounded-bl-md px-4 py-3 flex items-center gap-1.5 shadow-[0_1px_2px_rgba(10,61,59,0.04)]">
+                <span className="w-2 h-2 rounded-full bg-[#0E7673] animate-bounce [animation-delay:-0.3s]" />
+                <span className="w-2 h-2 rounded-full bg-[#38B794] animate-bounce [animation-delay:-0.15s]" />
+                <span className="w-2 h-2 rounded-full bg-[#6EADAB] animate-bounce" />
               </div>
             </div>
           )}
@@ -411,56 +380,51 @@ export function AiPharmacistModal({ isOpen, onClose, initialQuery }: AiPharmacis
           <div ref={messagesEndRef} />
         </div>
 
-        {/* Quick Prompts Bar */}
-        <div className="px-3 py-2 bg-white dark:bg-[#0A3D3B] border-t border-[#CFE4E3] dark:border-[#145250] overflow-x-auto no-scrollbar flex items-center gap-1.5 shrink-0">
+        {/* Light Quick Prompts Row */}
+        <div className="px-4 pt-2.5 pb-1 bg-white dark:bg-[#0A3D3B] border-t border-[#E7F1F1] dark:border-[#145250] overflow-x-auto hide-scrollbar flex items-center gap-2 shrink-0">
           {quickPrompts.map((qp, idx) => (
             <button
               key={idx}
+              type="button"
               onClick={() => sendMessage(qp.query)}
               disabled={isLoading}
-              className="text-xs shrink-0 whitespace-nowrap px-3.5 py-1.5 rounded-full bg-[#E7F1F1] hover:bg-[#D7F1EA] text-[#0A3D3B] dark:bg-[#062625] dark:hover:bg-[#0E7673]/30 dark:text-[#E7F1F1] border border-[#CFE4E3] dark:border-[#145250] transition font-bold flex items-center gap-1 disabled:opacity-50"
+              className="text-xs shrink-0 whitespace-nowrap px-3.5 py-2 rounded-full bg-[#F5FAFA] hover:bg-[#E7F1F1] text-[#0A3D3B] dark:bg-[#062625] dark:hover:bg-[#0E7673]/30 dark:text-[#E7F1F1] border border-[#E7F1F1] dark:border-[#145250] transition font-medium flex items-center gap-1 disabled:opacity-50"
             >
               <span>{qp.label}</span>
-              <ChevronRight className="w-3 h-3 text-[#0E7673] dark:text-[#38B794]" />
+              <ChevronRight className="w-3 h-3 text-[#6EADAB]" />
             </button>
           ))}
         </div>
 
-        {/* Input Bar */}
-        <div className="p-3 sm:p-4 bg-white dark:bg-[#0A3D3B] border-t border-[#CFE4E3] dark:border-[#145250] shrink-0">
+        {/* Airy Input Bar */}
+        <div className="px-4 pt-2.5 pb-4 pb-[max(1rem,env(safe-area-inset-bottom))] bg-white dark:bg-[#0A3D3B] shrink-0">
           <form
             onSubmit={(e) => {
               e.preventDefault();
               sendMessage();
             }}
-            className="flex items-center gap-2"
+            className="flex items-center gap-2.5"
           >
-            <div className="relative flex-1">
-              <input
-                ref={inputRef}
-                type="text"
-                value={input}
-                onChange={(e) => setInput(e.target.value)}
-                onKeyDown={handleKeyDown}
-                placeholder={t('ai_support.placeholder', "Besoin d'aide sur l'application, une commande ou une livraison ?")}
-                disabled={isLoading}
-                className="w-full pl-4 pr-10 py-3 rounded-full bg-[#F5FAFA] dark:bg-[#062625] border border-[#CFE4E3] dark:border-[#145250] text-sm text-[#0A3D3B] dark:text-white placeholder:text-[#6EADAB] focus:outline-none focus:ring-2 focus:ring-[#0E7673] transition"
-              />
-              <MapPin className="w-4 h-4 absolute right-3.5 top-1/2 -translate-y-1/2 text-[#6EADAB] pointer-events-none" />
-            </div>
+            <input
+              ref={inputRef}
+              type="text"
+              value={input}
+              onChange={(e) => setInput(e.target.value)}
+              onKeyDown={handleKeyDown}
+              placeholder={t('ai_support.placeholder_short', 'Écrire votre message...')}
+              disabled={isLoading}
+              className="flex-1 px-4 py-3 rounded-full bg-[#F5FAFA] dark:bg-[#062625] border border-[#CFE4E3] dark:border-[#145250] text-base sm:text-sm text-[#0A3D3B] dark:text-white placeholder:text-[#6EADAB] focus:outline-none focus:border-[#0E7673] focus:ring-2 focus:ring-[#0E7673]/15 transition"
+            />
 
             <button
               type="submit"
               disabled={!input.trim() || isLoading}
-              className="w-12 h-12 rounded-full bg-[#0E7673] hover:bg-[#0A5A58] text-white flex items-center justify-center disabled:opacity-40 disabled:cursor-not-allowed shadow-sm transition shrink-0 active:scale-95"
+              className="w-11 h-11 rounded-full bg-[#0E7673] hover:bg-[#0A5A58] text-white flex items-center justify-center disabled:opacity-35 disabled:cursor-not-allowed transition shrink-0 active:scale-95"
               aria-label={t('common.send', 'Envoyer')}
             >
-              <Send className="w-5 h-5" />
+              <Send className="w-[18px] h-[18px]" />
             </button>
           </form>
-          <p className="text-[10px] text-[#6EADAB] text-center mt-2">
-            {t('ai_support.disclaimer', "Cet assistant aide uniquement à utiliser l'application et ne donne aucun conseil pharmaceutique.")}
-          </p>
         </div>
       </div>
     </div>

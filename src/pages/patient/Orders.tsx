@@ -11,7 +11,6 @@ import { formatCurrency, parseDate, sortByDateDesc } from '../../lib/utils';
 import { printInvoice } from '../../lib/invoice';
 import { useTranslation } from "react-i18next";
 import toast from "react-hot-toast";
-import { ThreeStepBar } from '../../components/patient/ThreeStepBar';
 
 export function PatientOrders() {
   const navigate = useNavigate();
@@ -160,8 +159,6 @@ export function PatientOrders() {
               {t('orders_page.new_order', '+ Commander')}
             </button>
           </div>
-
-          <ThreeStepBar activeStep={3} orderId={inProgressOrders[0]?.id} variant="compact" />
 
           {/* Barre de Recherche Rapide */}
           <div className="relative w-full">

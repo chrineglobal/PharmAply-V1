@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { useUserProfile } from '../../lib/userSync';
 
 interface UserAvatarProps {
@@ -23,8 +23,14 @@ export function UserAvatar({
   const [imageError, setImageError] = useState(false);
   const liveProfile = useUserProfile(userId);
 
+  const rawPhoto = liveProfile?.photoUrl || liveProfile?.photoURL || photoUrl || null;
+
+  useEffect(() => {
+    setImageError(false);
+  }, [rawPhoto, userId]);
+
   const finalName = liveProfile?.name || name || 'User';
-  const finalPhoto = (!imageError && (liveProfile?.photoUrl || photoUrl)) ? (liveProfile?.photoUrl || photoUrl) : null;
+  const finalPhoto = !imageError && rawPhoto ? rawPhoto : null;
 
   // Extract initial
   const initial = (finalName.trim().charAt(0) || 'U').toUpperCase();
@@ -37,6 +43,8 @@ export function UserAvatar({
         <img
           src={finalPhoto}
           alt={alt || finalName}
+          referrerPolicy="no-referrer"
+          decoding="async"
           onError={() => setImageError(true)}
           className="w-full h-full object-cover"
         />

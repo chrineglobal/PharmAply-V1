@@ -1,4 +1,4 @@
-import { forwardRef, useContext, useEffect, useImperativeHandle, useMemo, useRef } from 'react';
+import { forwardRef, useEffect, useImperativeHandle, useRef } from 'react';
 import { useMap } from '@vis.gl/react-google-maps';
 
 type PolylineEventProps = {
@@ -29,20 +29,25 @@ export const Polyline = forwardRef<google.maps.Polyline | null, PolylineProps>((
   useImperativeHandle(ref, () => polyline.current);
 
   useEffect(() => {
+    if (!map) return;
+    if (typeof google === 'undefined' || !google.maps) return;
+
     if (!polyline.current) {
-      if (typeof google === 'undefined' || !google.maps) return;
       try {
         polyline.current = new google.maps.Polyline();
       } catch (err) {
         console.warn("Could not create google.maps.Polyline:", err);
+        return;
       }
     }
-  }, []);
 
-  useEffect(() => {
-    if (polyline.current && map) {
-      polyline.current.setMap(map);
-    }
+    polyline.current.setMap(map);
+
+    return () => {
+      try {
+        polyline.current?.setMap(null);
+      } catch {}
+    };
   }, [map]);
 
   useEffect(() => {
@@ -54,8 +59,8 @@ export const Polyline = forwardRef<google.maps.Polyline | null, PolylineProps>((
   // Event bindings
   useEffect(() => {
     if (!polyline.current || typeof google === 'undefined' || !google.maps) return;
-    
-    let listeners: google.maps.MapsEventListener[] = [];
+
+    const listeners: google.maps.MapsEventListener[] = [];
     try {
       if (onClick) listeners.push(google.maps.event.addListener(polyline.current, 'click', onClick));
       if (onDrag) listeners.push(google.maps.event.addListener(polyline.current, 'drag', onDrag));

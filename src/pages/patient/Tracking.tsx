@@ -15,7 +15,6 @@ import { supabase } from '../../lib/supabase';
 import { formatCurrency, parseDate } from '../../lib/utils';
 import { getRoadRoute } from '../../lib/routing';
 import { InvoiceModal } from '../../components/InvoiceModal';
-import { ThreeStepBar } from '../../components/patient/ThreeStepBar';
 import toast from 'react-hot-toast';
 
 // Google Maps Custom Marker Components
@@ -424,8 +423,6 @@ export function PatientTracking() {
         
         {shouldShowWaitingScreen ? (
           <div className="w-full h-full bg-[#F5FAFA] dark:bg-[#062625] p-5 pt-24 overflow-y-auto space-y-4">
-            <ThreeStepBar activeStep={3} orderId={order?.id} variant="compact" />
-            
             <div className="bg-white dark:bg-[#0A3D3B] border border-[#CFE4E3] dark:border-[#145250] p-6 rounded-3xl text-center space-y-4 shadow-sm">
               <div className="w-16 h-16 bg-[#D7F1EA] dark:bg-[#0E4A47] text-[#0E7673] dark:text-[#38B794] rounded-full flex items-center justify-center mx-auto relative">
                 <Clock size={32} className="animate-spin" style={{ animationDuration: '6s' }} />
@@ -605,7 +602,6 @@ export function PatientTracking() {
           </div>
         ) : (
           <div className="w-full h-full bg-[#F5FAFA] dark:bg-[#062625] p-5 pt-24 overflow-y-auto space-y-4">
-            <ThreeStepBar activeStep={3} orderId={order?.id} variant="compact" />
             <div className="bg-[#D7F1EA] dark:bg-[#0E4A47] border border-[#CFE4E3] dark:border-[#145250] p-6 rounded-3xl text-center space-y-3">
               <div className="w-14 h-14 bg-[#0E7673] text-white rounded-2xl flex items-center justify-center mx-auto shadow-sm">
                 <Store size={28} />

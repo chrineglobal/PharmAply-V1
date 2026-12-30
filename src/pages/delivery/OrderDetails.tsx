@@ -55,13 +55,13 @@ export function DeliveryOrderDetails() {
   if (!order) return <div className="p-8 text-center text-sm text-gray-500 dark:text-gray-400 dark:text-gray-500"> {t('order_not_found', 'Order not found')} </div>;
 
   return (
-    <div className="flex-1 bg-[#F5FAFA] dark:bg-[#062625] flex flex-col h-full overflow-hidden">
-      <div className="px-6 pt-12 pb-4 flex items-center justify-between bg-[#0E7673] text-white shadow-sm z-10">
-         <button onClick={() => navigate(-1)} className="w-10 h-10 flex items-center justify-center bg-white/15 rounded-full hover:bg-white/25 transition">
-            <ArrowLeft size={20} className="text-white" />
+    <div className="flex-1 bg-[#F4F8F7] dark:bg-[#0D1A19] text-[#0A3D3B] dark:text-[#E7F1F1] flex flex-col h-full overflow-hidden">
+      <div className="px-5 pt-10 pb-4 flex items-center justify-between bg-white dark:bg-[#132423] border-b border-[#DCE7E5] dark:border-white/10 z-10">
+         <button onClick={() => navigate(-1)} className="w-11 h-11 flex items-center justify-center bg-[#E7F1F1] dark:bg-white/10 text-[#0A3D3B] dark:text-white rounded-full hover:bg-[#D7F1EA] dark:hover:bg-white/15 transition">
+            <ArrowLeft size={20} />
          </button>
-         <h1 className="font-bold text-white text-sm"> {t('delivery', 'Delivery #')} {order.id.slice(0,8)}</h1>
-         <div className="w-10"></div>
+         <h1 className="font-bold text-base tabular-nums"> {t('delivery', 'Livraison #')} {order.id.slice(0,8)}</h1>
+         <div className="w-11"></div>
       </div>
 
       <div className="flex-1 overflow-y-auto p-6 space-y-6">
@@ -136,7 +136,7 @@ export function DeliveryOrderDetails() {
                   <span className="text-xs font-bold"> {t('call', 'Call')} </span>
                </a>
              ) : (
-               <button onClick={() => alert("Phone number not available")} className="flex-1 bg-white dark:bg-[#0A3D3B] border border-[#CFE4E3] dark:border-[#145250] rounded-2xl py-4 flex flex-col items-center justify-center gap-2 text-[#0A3D3B] dark:text-white hover:bg-[#E7F1F1] dark:hover:bg-[#0E4A47] transition">
+               <button onClick={() => toast.error(t('driver_ui.no_phone', 'Numéro de téléphone indisponible'))} className="flex-1 bg-white dark:bg-[#172826] border border-[#DCE7E5] dark:border-white/10 rounded-2xl py-4 flex flex-col items-center justify-center gap-2 text-[#0A3D3B] dark:text-white hover:bg-[#E7F1F1] dark:hover:bg-white/10 transition">
                   <Phone size={20} className="text-[#0E7673] dark:text-[#38B794]" />
                   <span className="text-xs font-bold"> {t('call', 'Call')} </span>
                </button>

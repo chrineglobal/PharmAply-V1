@@ -94,7 +94,7 @@ export function ConsultPharmacist() {
               id: d.id,
               name: rawName || "Pharmacien",
               formattedName: formatDoctorName(rawName),
-              photoUrl: p.photoURL || p.photoUrl || p.avatar_url || "",
+              photoUrl: p.photoURL || p.photoUrl || p.avatar_url || p.avatar || p.profilePhoto || p.imageUrl || "",
               city: p.city || "",
               phone: p.phone || "",
               specialty: p.specialty || "Conseil pharmaceutique général",
